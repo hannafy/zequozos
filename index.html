@@ -1,0 +1,4247 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZeQuoz System</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg: #0a0a0a;
+  --bg2: #111111;
+  --bg3: #1a1a1a;
+  --card: #161616;
+  --border: #2a2a2a;
+  --text: #f0f0f0;
+  --text2: #aaaaaa;
+  --accent: #FFD700;
+  --accent2: #FFA500;
+  --accent-dim: rgba(255,215,0,0.12);
+  --danger: #ff4444;
+  --success: #22c55e;
+  --info: #3b82f6;
+  --sidebar-w: 240px;
+  --radius: 14px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.5);
+  --transition: 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+[data-theme="light"] {
+  --bg: #f5f5f5;
+  --bg2: #eeeeee;
+  --bg3: #e0e0e0;
+  --card: #ffffff;
+  --border: #dddddd;
+  --text: #111111;
+  --text2: #555555;
+  --accent: #e6b800;
+  --accent2: #cc8800;
+  --accent-dim: rgba(230,184,0,0.12);
+  --shadow: 0 4px 24px rgba(0,0,0,0.1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  transition:background var(--transition),color var(--transition);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+[lang="ar"] body,[dir="rtl"]{font-family:'Segoe UI',Tahoma,Arial,sans-serif;}
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:var(--bg2);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+::-webkit-scrollbar-thumb:hover{background:var(--accent);}
+
+/* ─── LOADING SCREEN ─── */
+#loadingScreen{
+  position:fixed;inset:0;
+  background:#0a0a0a;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  z-index:9999;
+  transition:opacity 0.6s ease;
+}
+#loadingScreen.hide{opacity:0;pointer-events:none;}
+.loading-logo-wrap{
+  display:flex;flex-direction:column;
+  align-items:center;gap:20px;
+}
+.loading-title{
+  font-size:2rem;font-weight:800;
+  color:#FFD700;
+  letter-spacing:3px;
+  animation:fadeInUp 0.8s ease forwards;
+  opacity:0;
+}
+.loading-sub{
+  font-size:0.85rem;color:#aaa;
+  letter-spacing:2px;text-transform:uppercase;
+  animation:fadeInUp 0.8s 0.2s ease forwards;
+  opacity:0;
+}
+.loading-bar{
+  width:200px;height:3px;
+  background:#222;border-radius:4px;
+  overflow:hidden;
+  animation:fadeInUp 0.8s 0.4s ease forwards;
+  opacity:0;
+}
+.loading-bar-inner{
+  height:100%;
+  background:linear-gradient(90deg,#FFD700,#FFA500);
+  border-radius:4px;
+  animation:loadBar 2s ease forwards;
+  width:0%;
+}
+@keyframes loadBar{0%{width:0%}100%{width:100%}}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─── LOGIN SCREEN ─── */
+#loginScreen{
+  position:fixed;inset:0;
+  background:#0a0a0a;
+  display:flex;align-items:center;justify-content:center;
+  z-index:8888;
+  transition:opacity 0.5s ease;
+  overflow:hidden;
+}
+#loginScreen::before{
+  content:'';
+  position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 70% 50% at 15% 50%,rgba(255,215,0,0.07) 0%,transparent 70%),
+    radial-gradient(ellipse 50% 70% at 85% 25%,rgba(255,215,0,0.05) 0%,transparent 70%),
+    radial-gradient(ellipse 90% 30% at 50% 100%,rgba(255,255,255,0.03) 0%,transparent 60%);
+  pointer-events:none;
+  animation:loginBgPulse 7s ease-in-out infinite;
+}
+#loginScreen::after{
+  content:'';
+  position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(255,215,0,0.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,215,0,0.025) 1px,transparent 1px);
+  background-size:55px 55px;
+  pointer-events:none;
+  animation:gridDrift 25s linear infinite;
+}
+@keyframes loginBgPulse{0%,100%{opacity:1;}50%{opacity:0.55;}}
+@keyframes gridDrift{0%{transform:translateY(0);}100%{transform:translateY(55px);}}
+#loginScreen.hide{opacity:0;pointer-events:none;}
+.login-box{
+  background:rgba(12,12,12,0.96);
+  backdrop-filter:blur(24px);
+  -webkit-backdrop-filter:blur(24px);
+  border:1px solid rgba(255,215,0,0.22);
+  border-radius:26px;
+  padding:50px 46px;
+  width:100%;max-width:440px;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.04),
+    0 24px 70px rgba(0,0,0,0.85),
+    0 0 50px rgba(255,215,0,0.07),
+    inset 0 1px 0 rgba(255,255,255,0.07);
+  animation:loginSlideUp 0.65s cubic-bezier(0.16,1,0.3,1) forwards;
+  position:relative;z-index:2;
+}
+.login-box::before{
+  content:'';
+  position:absolute;
+  top:0;left:28px;right:28px;
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,215,0,0.55),transparent);
+}
+@keyframes loginSlideUp{
+  from{opacity:0;transform:translateY(44px) scale(0.96);}
+  to{opacity:1;transform:translateY(0) scale(1);}
+}
+.login-logo{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:10px;}
+.login-logo-text{font-size:1.75rem;font-weight:900;color:#FFD700;letter-spacing:2px;text-shadow:0 0 22px rgba(255,215,0,0.4);}
+.login-divider{height:1px;background:linear-gradient(90deg,transparent,rgba(255,215,0,0.18),transparent);margin:0 0 24px;}
+.login-sub{text-align:center;color:rgba(255,255,255,0.42);margin-bottom:28px;font-size:0.87rem;letter-spacing:0.3px;}
+.form-group{margin-bottom:18px;}
+.form-group label{display:block;margin-bottom:7px;font-size:0.75rem;color:rgba(255,255,255,0.45);font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+.form-group input{
+  width:100%;padding:14px 18px;
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,215,0,0.14);
+  border-radius:13px;
+  color:#ffffff;
+  font-size:0.95rem;
+  transition:all 0.3s ease;
+  outline:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.04);
+}
+.form-group input::placeholder{color:rgba(255,255,255,0.18);}
+.form-group input:focus{
+  border-color:rgba(255,215,0,0.55);
+  background:rgba(255,215,0,0.04);
+  box-shadow:0 0 0 3px rgba(255,215,0,0.09),inset 0 1px 0 rgba(255,255,255,0.04);
+}
+.login-error{
+  font-size:0.82rem;text-align:center;margin-bottom:14px;
+  padding:10px 14px;
+  background:rgba(255,68,68,0.1);
+  border:1px solid rgba(255,68,68,0.2);
+  border-radius:9px;
+  color:#ff6b6b;
+  display:none;
+}
+#loginBtn{
+  background:linear-gradient(135deg,#FFD700,#FFA500)!important;
+  color:#000!important;font-weight:800!important;
+  font-size:0.95rem!important;letter-spacing:0.3px!important;
+  border-radius:13px!important;padding:15px!important;
+  border:none!important;cursor:pointer!important;width:100%!important;
+  transition:all 0.3s ease!important;
+  box-shadow:0 4px 22px rgba(255,215,0,0.28)!important;
+  position:relative;overflow:hidden;
+}
+#loginBtn::before{
+  content:'';position:absolute;
+  top:0;left:-100%;width:100%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.22),transparent);
+  transition:left 0.5s ease;
+}
+#loginBtn:hover::before{left:100%;}
+#loginBtn:hover{
+  transform:translateY(-2px)!important;
+  box-shadow:0 10px 32px rgba(255,215,0,0.48)!important;
+  background:linear-gradient(135deg,#FFE840,#FFB830)!important;
+}
+#loginBtn:active{transform:translateY(0)!important;}
+#loginScreen .toggle-btn{
+  background:rgba(255,255,255,0.04)!important;
+  border:1px solid rgba(255,255,255,0.09)!important;
+  color:rgba(255,255,255,0.45)!important;
+}
+#loginScreen .toggle-btn:hover{
+  border-color:rgba(255,215,0,0.38)!important;
+  color:#FFD700!important;
+  background:rgba(255,215,0,0.04)!important;
+}
+.login-particle{
+  position:absolute;width:3px;height:3px;
+  background:#FFD700;border-radius:50%;
+  opacity:0;animation:floatParticle 4s infinite;
+}
+@keyframes floatParticle{
+  0%{opacity:0;transform:translateY(0) scale(0);}
+  20%{opacity:0.7;}
+  80%{opacity:0.3;}
+  100%{opacity:0;transform:translateY(-130px) scale(2);}
+}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:11px 20px;
+  border-radius:10px;
+  font-size:0.9rem;font-weight:600;
+  cursor:pointer;
+  border:none;
+  transition:all var(--transition);
+  white-space:nowrap;
+}
+.btn-primary{background:var(--accent);color:#000;}
+.btn-primary:hover{background:var(--accent2);transform:translateY(-1px);}
+.btn-full{width:100%;padding:14px;}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text);}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+.btn-danger{background:var(--danger);color:#fff;}
+.btn-danger:hover{opacity:0.85;}
+.btn-success{background:var(--success);color:#fff;}
+.btn-success:hover{opacity:0.85;}
+.btn-sm{padding:7px 14px;font-size:0.8rem;}
+.btn-icon{padding:8px;border-radius:8px;}
+
+/* ─── MAIN APP ─── */
+#app{display:none;height:100vh;overflow:hidden;}
+#app.show{display:flex;}
+
+/* ─── SIDEBAR ─── */
+.sidebar{
+  width:var(--sidebar-w);
+  background:var(--bg2);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  position:fixed;left:0;top:0;bottom:0;
+  z-index:1000;
+  transition:transform var(--transition);
+  overflow-y:auto;
+}
+[dir="rtl"] .sidebar{left:auto;right:0;border-right:none;border-left:1px solid var(--border);}
+.sidebar-header{
+  padding:20px 16px;
+  display:flex;align-items:center;gap:12px;
+  border-bottom:1px solid var(--border);
+  position:sticky;top:0;background:var(--bg2);z-index:1;
+}
+.sidebar-logo-text{font-size:1.1rem;font-weight:800;color:var(--accent);}
+.sidebar-logo-sub{font-size:0.65rem;color:var(--text2);letter-spacing:1px;}
+.sidebar-nav{flex:1;padding:12px 0;}
+.nav-item{
+  display:flex;align-items:center;gap:12px;
+  padding:11px 18px;
+  cursor:pointer;
+  border-radius:10px;
+  margin:2px 8px;
+  transition:all var(--transition);
+  color:var(--text2);
+  font-size:0.88rem;
+  font-weight:500;
+}
+.nav-item:hover{background:var(--accent-dim);color:var(--accent);}
+.nav-item.active{background:var(--accent);color:#000;font-weight:700;}
+.nav-item .nav-icon{font-size:1.1rem;width:22px;text-align:center;flex-shrink:0;}
+.sidebar-footer{
+  padding:16px;
+  border-top:1px solid var(--border);
+}
+
+/* ─── MAIN CONTENT ─── */
+.main-content{
+  margin-left:var(--sidebar-w);
+  flex:1;
+  display:flex;flex-direction:column;
+  height:100vh;
+  overflow:hidden;
+  transition:margin var(--transition);
+}
+[dir="rtl"] .main-content{margin-left:0;margin-right:var(--sidebar-w);}
+
+/* ─── TOPBAR ─── */
+.topbar{
+  background:var(--bg2);
+  border-bottom:1px solid var(--border);
+  padding:0 24px;
+  height:60px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+  flex-shrink:0;
+}
+.topbar-left{display:flex;align-items:center;gap:12px;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+.hamburger{
+  display:none;
+  background:none;border:none;color:var(--text);
+  font-size:1.4rem;cursor:pointer;padding:4px;
+}
+.page-title{font-size:1.1rem;font-weight:700;color:var(--text);}
+.toggle-btn{
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:8px;padding:6px 12px;
+  color:var(--text2);font-size:0.8rem;
+  cursor:pointer;transition:all var(--transition);
+  display:flex;align-items:center;gap:6px;
+}
+.toggle-btn:hover{border-color:var(--accent);color:var(--accent);}
+.user-avatar{
+  width:36px;height:36px;border-radius:50%;
+  background:var(--accent);color:#000;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:0.9rem;cursor:pointer;
+}
+
+/* ─── PAGE CONTENT ─── */
+.page-content{
+  flex:1;
+  overflow-y:auto;
+  padding:24px;
+}
+.page{display:none;}
+.page.active{display:block;}
+
+/* ─── CARDS ─── */
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:20px;
+  transition:border-color var(--transition),box-shadow var(--transition);
+}
+.card:hover{border-color:rgba(255,215,0,0.3);}
+.card-title{font-size:1rem;font-weight:700;color:var(--text);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.stat-card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:20px;
+  display:flex;flex-direction:column;gap:8px;
+  position:relative;overflow:hidden;
+  transition:all var(--transition);
+}
+.stat-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+}
+.stat-card:hover{transform:translateY(-2px);box-shadow:var(--shadow);}
+.stat-label{font-size:0.78rem;color:var(--text2);font-weight:500;text-transform:uppercase;letter-spacing:1px;}
+.stat-value{font-size:1.7rem;font-weight:800;color:var(--accent);}
+.stat-sub{font-size:0.78rem;color:var(--text2);}
+.stat-icon{position:absolute;right:16px;top:16px;font-size:1.8rem;opacity:0.15;}
+[dir="rtl"] .stat-icon{right:auto;left:16px;}
+
+/* ─── GRIDS ─── */
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;}
+.grid-auto{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;}
+
+/* ─── TABLE ─── */
+.table-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border);}
+table{width:100%;border-collapse:collapse;font-size:0.85rem;}
+thead th{
+  background:var(--bg3);
+  padding:12px 16px;
+  text-align:left;
+  color:var(--text2);
+  font-weight:600;
+  font-size:0.78rem;
+  text-transform:uppercase;
+  letter-spacing:0.5px;
+  white-space:nowrap;
+}
+[dir="rtl"] thead th{text-align:right;}
+tbody tr{border-top:1px solid var(--border);transition:background var(--transition);}
+tbody tr:hover{background:var(--accent-dim);}
+tbody td{padding:12px 16px;color:var(--text);vertical-align:middle;}
+[dir="rtl"] tbody td{text-align:right;}
+
+/* ─── BADGES ─── */
+.badge{
+  display:inline-flex;align-items:center;
+  padding:3px 10px;border-radius:20px;
+  font-size:0.72rem;font-weight:600;
+  text-transform:uppercase;letter-spacing:0.5px;
+}
+.badge-success{background:rgba(34,197,94,0.15);color:#22c55e;}
+.badge-danger{background:rgba(255,68,68,0.15);color:#ff4444;}
+.badge-warning{background:rgba(255,215,0,0.15);color:#FFD700;}
+.badge-info{background:rgba(59,130,246,0.15);color:#3b82f6;}
+.badge-gray{background:var(--bg3);color:var(--text2);}
+
+/* ─── PROGRESS ─── */
+.progress-bar{background:var(--bg3);border-radius:4px;height:8px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width 1s ease;}
+
+/* ─── MODAL ─── */
+.modal-overlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,0.75);
+  display:flex;align-items:center;justify-content:center;
+  z-index:5000;
+  opacity:0;pointer-events:none;
+  transition:opacity var(--transition);
+  padding:16px;
+}
+.modal-overlay.show{opacity:1;pointer-events:all;}
+.modal-box{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:20px;
+  width:100%;max-width:520px;
+  max-height:90vh;
+  overflow-y:auto;
+  transform:scale(0.9);
+  transition:transform var(--transition);
+  box-shadow:0 20px 60px rgba(0,0,0,0.7);
+}
+.modal-overlay.show .modal-box{transform:scale(1);}
+.modal-header{
+  padding:20px 24px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.modal-title{font-size:1rem;font-weight:700;color:var(--text);}
+.modal-close{
+  background:none;border:none;color:var(--text2);
+  font-size:1.4rem;cursor:pointer;line-height:1;
+  transition:color var(--transition);
+}
+.modal-close:hover{color:var(--danger);}
+.modal-body{padding:24px;}
+.modal-footer{
+  padding:16px 24px;
+  border-top:1px solid var(--border);
+  display:flex;gap:10px;justify-content:flex-end;
+}
+[dir="rtl"] .modal-footer{justify-content:flex-start;}
+
+/* ─── FORM ─── */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+.form-row.single{grid-template-columns:1fr;}
+.form-group-sm label{display:block;margin-bottom:5px;font-size:0.8rem;color:var(--text2);}
+.form-group-sm input,.form-group-sm select,.form-group-sm textarea{
+  width:100%;padding:10px 12px;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:8px;color:var(--text);font-size:0.88rem;
+  outline:none;transition:border-color var(--transition);
+  font-family:inherit;
+}
+.form-group-sm input:focus,.form-group-sm select:focus,.form-group-sm textarea:focus{border-color:var(--accent);}
+.form-group-sm select option{background:var(--bg2);color:var(--text);}
+.form-group-sm textarea{resize:vertical;min-height:80px;}
+
+/* ─── SECTION HEADER ─── */
+.section-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:20px;flex-wrap:wrap;gap:12px;
+}
+.section-title{font-size:1.1rem;font-weight:700;color:var(--text);}
+
+/* ─── TABS ─── */
+.tabs{display:flex;gap:4px;background:var(--bg3);padding:4px;border-radius:10px;width:fit-content;margin-bottom:20px;flex-wrap:wrap;}
+.tab-btn{
+  padding:8px 16px;border-radius:8px;
+  background:transparent;border:none;
+  color:var(--text2);font-size:0.85rem;font-weight:500;
+  cursor:pointer;transition:all var(--transition);
+}
+.tab-btn.active{background:var(--accent);color:#000;font-weight:700;}
+
+/* ─── NOTES ─── */
+.note-card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:10px;padding:12px 16px;
+  margin-bottom:10px;
+  border-left:3px solid var(--accent);
+}
+[dir="rtl"] .note-card{border-left:none;border-right:3px solid var(--accent);}
+.note-date{font-size:0.72rem;color:var(--text2);}
+.note-text{font-size:0.88rem;color:var(--text);margin-top:4px;}
+
+/* ─── OVERLAY FOR MOBILE SIDEBAR ─── */
+.sidebar-overlay{
+  display:none;
+  position:fixed;inset:0;
+  background:rgba(0,0,0,0.6);
+  z-index:999;
+}
+.sidebar-overlay.show{display:block;}
+
+/* ─── TOAST ─── */
+#toastContainer{
+  position:fixed;bottom:24px;right:24px;
+  z-index:9999;display:flex;flex-direction:column;gap:8px;
+}
+[dir="rtl"] #toastContainer{right:auto;left:24px;}
+.toast{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:10px;padding:12px 20px;
+  font-size:0.88rem;color:var(--text);
+  box-shadow:var(--shadow);
+  animation:toastIn 0.3s ease;
+  display:flex;align-items:center;gap:10px;
+  min-width:240px;
+}
+.toast.success{border-color:var(--success);}
+.toast.error{border-color:var(--danger);}
+.toast.warning{border-color:var(--accent);}
+@keyframes toastIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+
+/* ─── CELEBRATION ─── */
+.confetti-piece{
+  position:fixed;pointer-events:none;
+  width:10px;height:10px;
+  border-radius:2px;
+  animation:confettiFall 3s ease-in forwards;
+  z-index:9998;
+}
+@keyframes confettiFall{
+  0%{transform:translateY(-20px) rotate(0deg);opacity:1;}
+  100%{transform:translateY(100vh) rotate(720deg);opacity:0;}
+}
+
+/* ─── Z-DINO LOGO ─── */
+.z-dino-wrap{
+  display:inline-flex;align-items:center;justify-content:center;
+  position:relative;width:42px;height:42px;
+  flex-shrink:0;
+}
+.z-dino-svg{
+  width:100%;height:100%;overflow:visible;
+  animation:dinoFloat 3s ease-in-out infinite;
+  filter:drop-shadow(0 2px 6px rgba(0,0,0,0.4));
+}
+.z-dino-wrap:hover .z-dino-svg{
+  filter:drop-shadow(0 0 8px #FFD700) drop-shadow(0 0 16px rgba(255,215,0,0.4));
+}
+.dino-wings{transform-origin:22px 18px;animation:wingFlap 0.5s ease-in-out infinite;}
+.dino-eye{transform-origin:31px 14px;animation:eyeGlow 2s ease-in-out infinite;}
+.dino-tail{transform-origin:5px 28px;animation:tailWag 0.5s ease-in-out infinite;}
+@keyframes dinoFloat{
+  0%,100%{transform:translateY(0px) rotate(-2deg);}
+  33%{transform:translateY(-5px) rotate(1deg);}
+  66%{transform:translateY(-2px) rotate(-1deg);}
+}
+@keyframes wingFlap{
+  0%,100%{transform:scaleY(1);}
+  50%{transform:scaleY(0.3);}
+}
+@keyframes eyeGlow{
+  0%,100%{opacity:1;}
+  50%{opacity:0.4;}
+}
+@keyframes tailWag{
+  0%,100%{transform:rotate(0deg);}
+  50%{transform:rotate(15deg);}
+}
+
+/* ─── LOADING DINO (bigger) ─── */
+.z-dino-wrap.large{width:80px;height:80px;}
+.z-dino-wrap.large .z-dino-svg{
+  animation:dinoFlyBig 3.8s cubic-bezier(0.45,0.05,0.55,0.95) infinite;
+}
+@keyframes dinoFlyBig{
+  0%{transform:translate(0,0) rotate(0deg) scale(1);}
+  15%{transform:translate(15px,-20px) rotate(45deg) scale(0.85);}
+  35%{transform:translate(35px,-10px) rotate(180deg) scale(0.78);}
+  55%{transform:translate(25px,10px) rotate(270deg) scale(0.82);}
+  72%{transform:translate(8px,-5px) rotate(340deg) scale(0.92);}
+  88%{transform:translate(-4px,2px) rotate(358deg) scale(1.04);}
+  100%{transform:translate(0,0) rotate(360deg) scale(1);}
+}
+
+/* ─── WINNER BADGE ─── */
+.winner-badge{
+  display:inline-flex;align-items:center;gap:4px;
+  background:linear-gradient(135deg,#FFD700,#FFA500);
+  color:#000;font-size:0.7rem;font-weight:800;
+  padding:2px 8px;border-radius:20px;
+  text-transform:uppercase;
+}
+
+/* ─── CLIENT CARD ─── */
+.client-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:18px;
+  transition:all var(--transition);cursor:pointer;
+}
+.client-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:var(--shadow);}
+.client-name{font-size:0.95rem;font-weight:700;color:var(--text);margin-bottom:6px;}
+.client-info{font-size:0.78rem;color:var(--text2);display:flex;flex-wrap:wrap;gap:8px;}
+
+/* ─── MEDIA PLAN TABLE ─── */
+.media-day{font-weight:700;color:var(--accent);}
+
+/* ─── PERSONAL TRACKER ─── */
+.tracker-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 0;border-bottom:1px solid var(--border);
+}
+.tracker-item:last-child{border-bottom:none;}
+.tracker-label{font-size:0.9rem;color:var(--text);font-weight:500;}
+.tracker-controls{display:flex;align-items:center;gap:10px;}
+.tracker-count{
+  font-size:1.2rem;font-weight:800;color:var(--accent);
+  min-width:32px;text-align:center;
+}
+.tracker-btn{
+  width:32px;height:32px;border-radius:8px;
+  border:1px solid var(--border);
+  background:var(--bg2);color:var(--text);
+  font-size:1.1rem;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all var(--transition);
+}
+.tracker-btn:hover{background:var(--accent);color:#000;border-color:var(--accent);}
+
+/* ─── EDITABLE FIELDS ─── */
+.editable{
+  cursor:pointer;
+  padding:2px 6px;border-radius:4px;
+  transition:background var(--transition);
+  display:inline-block;
+}
+.editable:hover{background:var(--accent-dim);}
+
+/* ─── SEARCH ─── */
+.search-box{
+  display:flex;align-items:center;gap:8px;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:10px;padding:8px 14px;
+  flex:1;max-width:320px;
+}
+.search-box input{
+  background:none;border:none;outline:none;
+  color:var(--text);font-size:0.88rem;width:100%;
+}
+.search-box span{color:var(--text2);font-size:0.9rem;}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width:768px){
+  :root{--sidebar-w:0px;}
+  .sidebar{transform:translateX(-100%);width:260px;}
+  [dir="rtl"] .sidebar{transform:translateX(100%);}
+  .sidebar.open{transform:translateX(0);}
+  .main-content{margin-left:0!important;margin-right:0!important;}
+  .hamburger{display:flex;}
+  .grid-4{grid-template-columns:repeat(2,1fr);}
+  .grid-3{grid-template-columns:repeat(2,1fr);}
+  .page-content{padding:16px;}
+  .topbar{padding:0 16px;}
+  .form-row{grid-template-columns:1fr;}
+  .section-header{flex-direction:column;align-items:flex-start;}
+  .search-box{max-width:100%;}
+  .tabs{width:100%;}
+  .tab-btn{flex:1;text-align:center;}
+  .modal-box{max-width:100%;}
+  .topbar-right .toggle-btn span{display:none;}
+}
+@media (max-width:480px){
+  .grid-4{grid-template-columns:1fr;}
+  .grid-3{grid-template-columns:1fr;}
+  .grid-2{grid-template-columns:1fr;}
+  .stat-value{font-size:1.4rem;}
+  .login-box{padding:32px 20px;}
+}
+@media (min-width:769px){
+  .hamburger{display:none;}
+  .sidebar-overlay{display:none!important;}
+}
+
+/* ─── MACHINE MODE ─── */
+.machine-mode-card{
+  background:linear-gradient(135deg,var(--card),var(--bg2));
+  border:1px solid var(--accent);
+  border-radius:var(--radius);padding:20px;
+  position:relative;overflow:hidden;
+}
+.machine-mode-card::before{
+  content:'⚡ MACHINE MODE';
+  position:absolute;top:10px;right:14px;
+  font-size:0.65rem;color:var(--accent);
+  font-weight:800;letter-spacing:2px;
+  opacity:0.6;
+}
+[dir="rtl"] .machine-mode-card::before{right:auto;left:14px;}
+
+/* ─── GOAL CARD ─── */
+.goal-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:20px;
+  transition:all var(--transition);
+}
+.goal-title{font-size:0.95rem;font-weight:700;margin-bottom:4px;}
+.goal-meta{font-size:0.8rem;color:var(--text2);margin-bottom:12px;}
+.goal-numbers{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.goal-current{font-size:1.4rem;font-weight:800;color:var(--accent);}
+.goal-target{font-size:0.85rem;color:var(--text2);}
+
+/* ─── TEAM CARD ─── */
+.team-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:18px;
+  display:flex;align-items:flex-start;gap:14px;
+}
+.team-avatar{
+  width:44px;height:44px;border-radius:50%;
+  background:var(--accent);color:#000;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:1rem;flex-shrink:0;
+}
+.team-info{flex:1;}
+.team-name{font-size:0.9rem;font-weight:700;}
+.team-role{font-size:0.78rem;color:var(--text2);margin-top:2px;}
+
+/* ─── AD CARD ─── */
+.ad-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:18px;
+  transition:all var(--transition);
+}
+.ad-card.winner{border-color:var(--accent);}
+.ad-card:hover{transform:translateY(-2px);box-shadow:var(--shadow);}
+
+/* ─── CHAT ─── */
+.chat-msg{animation:fadeInUp 0.2s ease;}
+
+/* ─── CHAT NAV BADGE ─── */
+@keyframes pulseBadge{
+  0%,100%{box-shadow:0 0 6px rgba(255,68,68,0.8),0 0 12px rgba(255,68,68,0.4);transform:scale(1);}
+  50%{box-shadow:0 0 12px rgba(255,68,68,1),0 0 24px rgba(255,68,68,0.6);transform:scale(1.18);}
+}
+@keyframes chatGlow{
+  0%,100%{border-left-color:rgba(255,68,68,0.8);}
+  50%{border-left-color:rgba(255,68,68,0.2);}
+}
+#nav-chat.has-unread{
+  background:rgba(255,68,68,0.07)!important;
+  border-left:3px solid rgba(255,68,68,0.8);
+  animation:chatGlow 2s ease-in-out infinite;
+}
+[dir="rtl"] #nav-chat.has-unread{border-left:none;border-right:3px solid rgba(255,68,68,0.8);}
+#chatNavBadge{
+  background:#ff4444;color:#fff;
+  border-radius:50%;min-width:18px;height:18px;
+  font-size:0.65rem;font-weight:800;
+  display:none;align-items:center;justify-content:center;
+  margin-left:auto;flex-shrink:0;
+  box-shadow:0 0 8px rgba(255,68,68,0.7);
+  animation:pulseBadge 1.5s ease-in-out infinite;
+}
+
+/* ─── USER AVATAR UPLOAD ─── */
+#userAvatarPreview{transition:all 0.3s;border:2px solid var(--border);}
+#userAvatarPreview:hover{border-color:var(--accent);}
+
+
+/* ─── WHATSAPP CHAT ─── */
+.wa-chat-wrap{display:flex;height:calc(100vh - 120px);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.wa-sidebar{width:300px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;}
+.wa-sidebar-header{padding:16px;border-bottom:1px solid var(--border);}
+.wa-contacts{flex:1;overflow-y:auto;}
+.wa-contact{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--border);transition:background var(--transition);position:relative;}
+.wa-contact:hover{background:var(--accent-dim);}
+.wa-contact.active{background:var(--accent-dim);border-left:3px solid var(--accent);}
+.wa-contact-av{width:42px;height:42px;border-radius:50%;background:var(--bg3);color:var(--text);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem;flex-shrink:0;overflow:hidden;}
+.wa-contact-info{flex:1;min-width:0;}
+.wa-contact-name{font-size:0.88rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wa-contact-last{font-size:0.75rem;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;}
+.wa-unread{background:var(--accent);color:#000;border-radius:50%;width:18px;height:18px;font-size:0.68rem;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.wa-main{flex:1;display:flex;flex-direction:column;background:var(--bg);}
+.wa-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--text2);}
+.wa-chat-header{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0;}
+.wa-chat-header-av{width:38px;height:38px;border-radius:50%;background:var(--accent);color:#000;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:0.9rem;flex-shrink:0;overflow:hidden;}
+.wa-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--bg);}
+.wa-bubble-wrap{display:flex;flex-direction:column;}
+.wa-bubble-wrap.me{align-items:flex-end;}
+.wa-bubble-wrap.them{align-items:flex-start;}
+.wa-bubble{max-width:65%;padding:9px 14px;border-radius:18px;font-size:0.88rem;line-height:1.45;word-break:break-word;position:relative;}
+.wa-bubble.me{background:var(--accent);color:#000;border-bottom-right-radius:4px;}
+.wa-bubble.them{background:var(--card);color:var(--text);border:1px solid var(--border);border-bottom-left-radius:4px;}
+.wa-bubble-time{font-size:0.68rem;margin-top:3px;color:var(--text2);}
+.wa-input-bar{display:flex;align-items:flex-end;gap:10px;padding:12px 16px;background:var(--bg2);border-top:1px solid var(--border);flex-shrink:0;}
+.wa-input-bar textarea{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:22px;color:var(--text);font-size:0.9rem;padding:10px 16px;font-family:inherit;resize:none;min-height:44px;max-height:120px;outline:none;line-height:1.4;transition:border-color var(--transition);}
+.wa-input-bar textarea:focus{border-color:var(--accent);}
+.wa-input-bar button{width:44px;height:44px;border-radius:50%;background:var(--accent);color:#000;border:none;cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all var(--transition);}
+.wa-input-bar button:hover{background:var(--accent2);transform:scale(1.08);}
+.wa-date-sep{text-align:center;font-size:0.72rem;color:var(--text2);margin:6px 0;background:var(--bg2);padding:3px 12px;border-radius:10px;align-self:center;}
+@media(max-width:600px){.wa-sidebar{width:70px;}.wa-contact-info,.wa-unread{display:none;}.wa-sidebar-header input{display:none;}}
+
+/* ─── PERM CHIPS ─── */
+.perm-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:20px;background:var(--bg3);border:1px solid var(--border);font-size:0.78rem;cursor:pointer;transition:all var(--transition);user-select:none;}
+.perm-chip:hover{border-color:var(--accent);}
+.perm-chip input[type=checkbox]{accent-color:var(--accent);width:13px;height:13px;}
+.perm-chip:has(input:checked){background:var(--accent-dim);border-color:var(--accent);color:var(--accent);}
+/* misc */
+.sep{height:1px;background:var(--border);margin:20px 0;}
+.text-accent{color:var(--accent);}
+.text-danger{color:var(--danger);}
+.text-success{color:var(--success);}
+.text-muted{color:var(--text2);}
+.fw-bold{font-weight:700;}
+.mt-auto{margin-top:auto;}
+.gap-8{gap:8px;}
+.flex-center{display:flex;align-items:center;justify-content:center;}
+.flex-between{display:flex;align-items:center;justify-content:space-between;}
+.flex-wrap{flex-wrap:wrap;}
+.d-flex{display:flex;align-items:center;}
+.mb-16{margin-bottom:16px;}
+.mb-8{margin-bottom:8px;}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ LOADING SCREEN ═══════════════════════════ -->
+<div id="loadingScreen">
+  <div class="loading-logo-wrap">
+    <div class="z-dino-wrap large">
+      <svg class="z-dino-svg" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg">
+        <path class="dino-tail" d="M5 28C2 32 3 38 8 40" stroke="#FFD700" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <g class="dino-wings">
+          <path d="M22 18L10 10C8 8 4 12 10 16L22 18Z" fill="#FFD700" opacity="0.85"/>
+          <path d="M22 18L34 10C36 8 40 12 34 16L22 18Z" fill="#FFD700" opacity="0.85"/>
+        </g>
+        <path d="M12 22C12 14 32 14 32 22C32 32 12 32 12 22Z" fill="#FFD700"/>
+        <circle class="dino-eye" cx="31" cy="14" r="2.5" fill="#00ff88"/>
+        <circle cx="31" cy="14" r="1.2" fill="#000"/>
+        <path d="M19 20H25L19 26H25" stroke="#000" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="loading-title">ZeQuoz System</div>
+    <div class="loading-sub">Business Operating System</div>
+    <div class="loading-bar"><div class="loading-bar-inner" id="loadBar"></div></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ LOGIN SCREEN ═══════════════════════════ -->
+<div id="loginScreen" style="display:none;">
+  <div class="login-box">
+    <!-- Floating particles -->
+    <div class="login-particle" style="bottom:25px;left:25%;animation-delay:0s;animation-duration:3.2s;"></div>
+    <div class="login-particle" style="bottom:12px;left:55%;animation-delay:1.1s;animation-duration:4.1s;"></div>
+    <div class="login-particle" style="bottom:18px;left:78%;animation-delay:2s;animation-duration:3.6s;"></div>
+    <div class="login-particle" style="bottom:8px;left:40%;animation-delay:0.6s;animation-duration:4.5s;"></div>
+
+    <div class="login-logo">
+      <div class="z-dino-wrap">
+        <svg class="z-dino-svg" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg">
+          <path class="dino-tail" d="M5 28C2 32 3 38 8 40" stroke="#FFD700" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <g class="dino-wings">
+            <path d="M22 18L10 10C8 8 4 12 10 16L22 18Z" fill="#FFD700" opacity="0.85"/>
+            <path d="M22 18L34 10C36 8 40 12 34 16L22 18Z" fill="#FFD700" opacity="0.85"/>
+          </g>
+          <path d="M12 22C12 14 32 14 32 22C32 32 12 32 12 22Z" fill="#FFD700"/>
+          <circle class="dino-eye" cx="31" cy="14" r="2.5" fill="#00ff88"/>
+          <circle cx="31" cy="14" r="1.2" fill="#000"/>
+          <path d="M19 20H25L19 26H25" stroke="#000" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="login-logo-text">ZeQuoz System</div>
+        <div style="font-size:0.7rem;color:rgba(255,255,255,0.35);letter-spacing:2px;text-transform:uppercase;margin-top:2px;">Digital Marketing OS</div>
+      </div>
+    </div>
+    <div class="login-divider"></div>
+    <div class="login-sub" id="loginSubText">Welcome back! Please sign in.</div>
+    <div class="login-error" id="loginError">Invalid credentials. Please try again.</div>
+    <div class="form-group">
+      <label id="lblEmail">Username</label>
+      <input type="text" id="loginEmail" placeholder="zequoz" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label id="lblPass">Password</label>
+      <input type="password" id="loginPass" placeholder="••••••" autocomplete="current-password">
+    </div>
+    <button class="btn btn-primary btn-full" onclick="doLogin()" id="loginBtn">Sign In</button>
+    <div style="text-align:center;margin-top:16px;">
+      <button class="toggle-btn" onclick="toggleLangLogin()" id="langBtnLogin">🌍 عربي</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ MAIN APP ═══════════════════════════ -->
+<div id="app">
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="z-dino-wrap">
+        <svg class="z-dino-svg" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg">
+          <path class="dino-tail" d="M5 28C2 32 3 38 8 40" stroke="#FFD700" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <g class="dino-wings">
+            <path d="M22 18L10 10C8 8 4 12 10 16L22 18Z" fill="#FFD700" opacity="0.85"/>
+            <path d="M22 18L34 10C36 8 40 12 34 16L22 18Z" fill="#FFD700" opacity="0.85"/>
+          </g>
+          <path d="M12 22C12 14 32 14 32 22C32 32 12 32 12 22Z" fill="#FFD700"/>
+          <circle class="dino-eye" cx="31" cy="14" r="2.5" fill="#00ff88"/>
+          <circle cx="31" cy="14" r="1.2" fill="#000"/>
+          <path d="M19 20H25L19 26H25" stroke="#000" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="sidebar-logo-text">ZeQuoz</div>
+        <div class="sidebar-logo-sub" data-i18n="system">SYSTEM</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav" id="sidebarNav">
+      <div class="nav-item active" onclick="navTo('dashboard',this)" data-page="dashboard">
+        <span class="nav-icon">📊</span><span data-i18n="dashboard">Dashboard</span>
+      </div>
+      <div class="nav-item" onclick="navTo('crm',this)" data-page="crm">
+        <span class="nav-icon">👥</span><span data-i18n="crm">CRM</span>
+      </div>
+      <div class="nav-item" onclick="navTo('ads',this)" data-page="ads">
+        <span class="nav-icon">📢</span><span data-i18n="ads">Ads Manager</span>
+      </div>
+      <div class="nav-item" onclick="navTo('media',this)" data-page="media">
+        <span class="nav-icon">📅</span><span data-i18n="media">Media Plan</span>
+      </div>
+      <div class="nav-item" onclick="navTo('team',this)" data-page="team">
+        <span class="nav-icon">🤝</span><span data-i18n="team">Team</span>
+      </div>
+      <div class="nav-item" onclick="navTo('sales',this)" data-page="sales">
+        <span class="nav-icon">💰</span><span data-i18n="sales">Sales</span>
+      </div>
+      <div class="nav-item" onclick="navTo('content',this)" data-page="content">
+        <span class="nav-icon">✍️</span><span data-i18n="content">Content</span>
+      </div>
+      <div class="nav-item" onclick="navTo('goals',this)" data-page="goals">
+        <span class="nav-icon">🎯</span><span data-i18n="goals">Goals</span>
+      </div>
+      <div class="nav-item" onclick="navTo('personal',this)" data-page="personal">
+        <span class="nav-icon">🕌</span><span data-i18n="personal">Personal</span>
+      </div>
+      <div class="nav-item" id="nav-meetings" onclick="navTo('meetings',this)" data-page="meetings">
+        <span class="nav-icon">📹</span><span>Meetings</span>
+      </div>
+      <div class="nav-item" id="nav-chat" onclick="navTo('chat',this)" data-page="chat">
+        <span class="nav-icon">💬</span><span>Team Chat</span>
+        <span id="chatNavBadge">0</span>
+      </div>
+      <div class="nav-item" id="nav-admin" style="display:none;" onclick="navTo('admin',this)" data-page="admin">
+        <span class="nav-icon">⚙️</span><span>Admin Panel</span>
+      </div>
+      <div class="nav-item" id="nav-adminProfile" style="display:none;" onclick="navTo('adminProfile',this)" data-page="adminProfile">
+        <span class="nav-icon">👑</span><span>My Profile</span>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div style="font-size:0.72rem;color:var(--text2);margin-bottom:8px;" data-i18n="loggedAs">Logged in as</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+        <div id="sidebarAvatar" style="width:34px;height:34px;border-radius:50%;background:var(--accent);color:#000;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:0.85rem;flex-shrink:0;overflow:hidden;">A</div>
+        <div>
+          <div id="sidebarUserName" style="font-size:0.88rem;font-weight:700;color:var(--accent);">Admin</div>
+          <div id="sidebarUserRole" style="font-size:0.7rem;color:var(--text2);">Administrator</div>
+        </div>
+      </div>
+      <button class="btn btn-ghost btn-sm" style="width:100%;" onclick="doLogout()" data-i18n="logout">Logout</button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-content" id="mainContent">
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" id="hamburger" onclick="toggleSidebar()">☰</button>
+        <span class="page-title" id="pageTitle" data-i18n="dashboard">Dashboard</span>
+      </div>
+      <div class="topbar-right">
+        <button class="toggle-btn" onclick="toggleTheme()" id="themeBtn">
+          🌙 <span data-i18n="dark">Dark</span>
+        </button>
+        <button class="toggle-btn" onclick="toggleLang()" id="langBtn">
+          🌍 <span id="langLabel">العربية</span>
+        </button>
+        <div class="user-avatar" title="Mahmoud" onclick="openProfileModal()" style="cursor:pointer;">M</div>
+      </div>
+    </div>
+
+    <!-- PAGES -->
+    <div class="page-content">
+
+      <!-- ════════ DASHBOARD PAGE ════════ -->
+      <div class="page active" id="page-dashboard">
+        <div style="margin-bottom:24px;">
+          <div style="font-size:1.4rem;font-weight:800;color:var(--text);" id="welcomeMsg">
+            👋 Welcome, <span style="color:var(--accent);">Mahmoud</span>
+          </div>
+          <div style="font-size:0.85rem;color:var(--text2);margin-top:4px;" id="dashDate"></div>
+        </div>
+
+        <!-- STAT CARDS -->
+        <div class="grid-4 mb-16" id="statCards">
+          <div class="stat-card">
+            <div class="stat-label" data-i18n="totalClients">Total Clients</div>
+            <div class="stat-value" id="st-clients">0</div>
+            <div class="stat-sub" data-i18n="registered">Registered</div>
+            <div class="stat-icon">👥</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label" data-i18n="activeClients">Active Clients</div>
+            <div class="stat-value" id="st-active">0</div>
+            <div class="stat-sub" data-i18n="currentlyActive">Currently Active</div>
+            <div class="stat-icon">✅</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label" data-i18n="totalRevenue">Total Revenue</div>
+            <div class="stat-value" id="st-revenue">$0</div>
+            <div class="stat-sub" data-i18n="allClients">All Clients</div>
+            <div class="stat-icon">💵</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label" data-i18n="totalProfit">Total Profit</div>
+            <div class="stat-value" id="st-profit">$0</div>
+            <div class="stat-sub" data-i18n="est33">Est. 33%</div>
+            <div class="stat-icon">📈</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label" data-i18n="pendingMoney">Pending Money</div>
+            <div class="stat-value text-accent editable" id="st-pending" onclick="editPending()">$28,000</div>
+            <div class="stat-sub" data-i18n="clickEdit">Click to edit</div>
+            <div class="stat-icon">⏳</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label" data-i18n="moneyOutside">Money Outside</div>
+            <div class="stat-value" id="st-outside">$0</div>
+            <div class="stat-sub" data-i18n="fromClients">From Clients</div>
+            <div class="stat-icon">💸</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label" data-i18n="teamMembers">Team Members</div>
+            <div class="stat-value" id="st-team">0</div>
+            <div class="stat-sub" data-i18n="active">Active</div>
+            <div class="stat-icon">🤝</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label" data-i18n="totalLeads">Total Leads</div>
+            <div class="stat-value" id="st-leads">0</div>
+            <div class="stat-sub" data-i18n="inPipeline">In Pipeline</div>
+            <div class="stat-icon">🎯</div>
+          </div>
+        </div>
+
+        <div class="grid-2 mb-16" style="gap:16px;">
+          <!-- MACHINE MODE -->
+          <div class="machine-mode-card">
+            <div class="card-title">⚡ <span data-i18n="machineMode">Machine Mode — Top Tasks</span></div>
+            <div id="machineTasks">
+              <div style="color:var(--text2);font-size:0.85rem;" data-i18n="noTasks">No tasks assigned yet.</div>
+            </div>
+          </div>
+
+          <!-- DAILY NOTES -->
+          <div class="card">
+            <div class="flex-between mb-16">
+              <div class="card-title">📝 <span data-i18n="dailyNotes">Daily Notes</span></div>
+              <button class="btn btn-primary btn-sm" onclick="addDashNote()" data-i18n="add">Add</button>
+            </div>
+            <div id="dashNotes">
+              <div style="color:var(--text2);font-size:0.85rem;" data-i18n="noNotes">No notes yet.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RECENT CLIENTS -->
+        <div class="card">
+          <div class="card-title">👥 <span data-i18n="recentClients">Recent Clients</span></div>
+          <div id="recentClients">
+            <div style="color:var(--text2);font-size:0.85rem;" data-i18n="noClients">No clients yet. Go to CRM to add.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════ CRM PAGE ════════ -->
+      <div class="page" id="page-crm">
+        <div class="section-header">
+          <div class="section-title">👥 <span data-i18n="crm">CRM</span> — <span data-i18n="clientManagement">Client Management</span></div>
+          <div class="d-flex gap-8 flex-wrap">
+            <div class="search-box">
+              <span>🔍</span>
+              <input type="text" id="crmSearch" placeholder="Search clients..." oninput="renderCRM()" data-i18n-placeholder="searchClients">
+            </div>
+            <button class="btn btn-primary" onclick="openClientModal()">+ <span data-i18n="addClient">Add Client</span></button>
+          </div>
+        </div>
+
+        <div class="tabs" id="crmTabs">
+          <button class="tab-btn active" onclick="filterCRM('all',this)" data-i18n="all">All</button>
+          <button class="tab-btn" onclick="filterCRM('Active',this)" data-i18n="active">Active</button>
+          <button class="tab-btn" onclick="filterCRM('Inactive',this)" data-i18n="inactive">Inactive</button>
+          <button class="tab-btn" onclick="filterCRM('Lead',this)" data-i18n="lead">Lead</button>
+        </div>
+
+        <div class="grid-auto" id="crmGrid">
+          <div style="color:var(--text2);grid-column:1/-1;" data-i18n="noClients">No clients yet.</div>
+        </div>
+      </div>
+
+      <!-- ════════ ADS MANAGER PAGE ════════ -->
+      <div class="page" id="page-ads">
+        <div class="section-header">
+          <div class="section-title">📢 <span data-i18n="adsManager">Ads Manager</span></div>
+          <button class="btn btn-primary" onclick="openAdModal()">+ <span data-i18n="addAdSet">Add Ad Set</span></button>
+        </div>
+        <div class="grid-auto" id="adsGrid">
+          <div style="color:var(--text2);grid-column:1/-1;" data-i18n="noAds">No ad sets yet.</div>
+        </div>
+      </div>
+
+      <!-- ════════ MEDIA PLAN PAGE ════════ -->
+      <div class="page" id="page-media">
+        <div class="section-header">
+          <div class="section-title">📅 <span data-i18n="mediaPlan">30-Day Media Plan</span></div>
+          <div class="d-flex gap-8">
+            <div style="font-size:0.88rem;color:var(--text2);" data-i18n="totalBudget">Total Budget:</div>
+            <div style="font-size:0.88rem;font-weight:700;color:var(--accent);" id="mediaTotalBudget">$0</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="mediaTable">
+            <thead>
+              <tr>
+                <th data-i18n="day">Day</th>
+                <th data-i18n="platform">Platform</th>
+                <th data-i18n="budget">Budget ($)</th>
+                <th data-i18n="content">Content</th>
+                <th data-i18n="objective">Objective</th>
+              </tr>
+            </thead>
+            <tbody id="mediaBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ════════ TEAM PAGE ════════ -->
+      <div class="page" id="page-team">
+        <div class="section-header">
+          <div class="section-title">🤝 <span data-i18n="team">Team</span></div>
+          <button class="btn btn-primary" onclick="openTeamModal()">+ <span data-i18n="addMember">Add Member</span></button>
+        </div>
+        <div class="grid-3" id="teamGrid">
+          <div style="color:var(--text2);" data-i18n="noTeam">No team members yet.</div>
+        </div>
+
+        <div class="sep"></div>
+
+        <div class="section-header">
+          <div class="section-title">📋 <span data-i18n="tasks">Tasks</span></div>
+          <button class="btn btn-primary" onclick="openTaskModal()">+ <span data-i18n="addTask">Add Task</span></button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="task">Task</th>
+                <th data-i18n="assignedTo">Assigned To</th>
+                <th data-i18n="status">Status</th>
+                <th data-i18n="priority">Priority</th>
+                <th data-i18n="actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tasksBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ════════ SALES PAGE ════════ -->
+      <div class="page" id="page-sales">
+        <div class="section-header">
+          <div class="section-title">💰 <span data-i18n="sales">Sales</span> — <span data-i18n="leadPipeline">Lead Pipeline</span></div>
+          <button class="btn btn-primary" onclick="openLeadModal()">+ <span data-i18n="addLead">Add Lead</span></button>
+        </div>
+        <div class="grid-3" id="salesKanban" style="align-items:start;">
+          <!-- Dynamic Kanban -->
+        </div>
+      </div>
+
+      <!-- ════════ CONTENT PAGE ════════ -->
+      <div class="page" id="page-content">
+        <div class="section-header">
+          <div class="section-title">✍️ <span data-i18n="content">Content</span></div>
+          <button class="btn btn-primary" onclick="openContentModal()">+ <span data-i18n="addContent">Add Content</span></button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="title">Title</th>
+                <th data-i18n="type">Type</th>
+                <th data-i18n="platform">Platform</th>
+                <th data-i18n="status">Status</th>
+                <th data-i18n="client">Client</th>
+                <th data-i18n="actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="contentBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ════════ GOALS PAGE ════════ -->
+      <div class="page" id="page-goals">
+        <div class="section-header">
+          <div class="section-title">🎯 <span data-i18n="goals">Goals</span></div>
+          <button class="btn btn-primary" onclick="openGoalModal()">+ <span data-i18n="addGoal">Add Goal</span></button>
+        </div>
+        <div class="grid-3" id="goalsGrid"></div>
+      </div>
+
+      <!-- ════════ MEETINGS PAGE ════════ -->
+      <div class="page" id="page-meetings">
+        <div class="section-header">
+          <div class="section-title">📹 Meetings</div>
+          <div id="meetingAdminControls" style="display:none;">
+            <button class="btn btn-primary btn-sm" onclick="openModal('meetingLinkModal')">✏️ Set Meeting Link</button>
+          </div>
+        </div>
+        <div class="card" style="max-width:700px;margin:0 auto;">
+          <div id="meetingLinkDisplay" style="text-align:center;padding:30px 20px;">
+            <div style="font-size:3rem;margin-bottom:16px;">📹</div>
+            <div style="font-size:1.1rem;font-weight:700;margin-bottom:8px;">Team Meeting</div>
+            <div id="meetingLinkContent" style="color:var(--text2);font-size:0.9rem;">No meeting link set yet. Contact your admin.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════ CHAT PAGE ════════ -->
+      <div class="page" id="page-chat" style="padding:0;height:calc(100vh - 60px);overflow:hidden;">
+        <div class="wa-chat-wrap">
+          <!-- Contacts sidebar -->
+          <div class="wa-sidebar" id="waSidebar">
+            <div class="wa-sidebar-header">
+              <div style="font-size:1rem;font-weight:700;margin-bottom:10px;">💬 Messages</div>
+              <input type="text" id="waSearch" placeholder="Search..." oninput="renderContactList()" style="width:100%;padding:8px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;color:var(--text);font-size:0.82rem;outline:none;">
+            </div>
+            <div class="wa-contacts" id="waContacts"></div>
+          </div>
+          <!-- Chat window -->
+          <div class="wa-main" id="waMain">
+            <div class="wa-empty" id="waEmpty">
+              <div style="font-size:3.5rem;margin-bottom:14px;">💬</div>
+              <div style="font-weight:700;font-size:1.1rem;margin-bottom:6px;">Team Chat</div>
+              <div style="color:var(--text2);font-size:0.85rem;">Select a contact to start chatting</div>
+            </div>
+            <div id="waWindow" style="display:none;flex-direction:column;height:100%;">
+              <div class="wa-chat-header" id="waChatHeader"></div>
+              <div class="wa-messages" id="waMessages"></div>
+              <div class="wa-input-bar">
+                <textarea id="chatInput" placeholder="Type a message..." rows="1" onkeydown="chatKeyDown(event)" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"></textarea>
+                <button onclick="sendChatMessage()">➤</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════ ADMIN PAGE ════════ -->
+      <div class="page" id="page-admin">
+        <div class="section-header">
+          <div class="section-title">⚙️ Admin Panel — User Management</div>
+          <button class="btn btn-primary" onclick="openModal('addUserModal')">+ Add User</button>
+        </div>
+        <div id="usersGrid" class="grid-3" style="margin-bottom:32px;">
+          <div style="color:var(--text2);">Loading users...</div>
+        </div>
+      </div>
+
+      <!-- ════════ ADMIN PROFILE PAGE ════════ -->
+      <div class="page" id="page-adminProfile">
+        <div class="section-header">
+          <div class="section-title">👑 Administrator Profile</div>
+          <span class="badge badge-warning">⚡ Super Admin</span>
+        </div>
+        <div style="max-width:560px;margin:0 auto;">
+          <!-- Avatar Section -->
+          <div class="card" style="margin-bottom:20px;text-align:center;padding:40px 20px;border:1px solid rgba(255,215,0,0.3);position:relative;overflow:hidden;">
+            <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));"></div>
+            <div id="adminProfileAvatar" style="width:120px;height:120px;border-radius:50%;background:var(--accent);color:#000;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:2.8rem;margin:0 auto 16px;overflow:hidden;border:4px solid var(--accent);box-shadow:0 0 0 4px rgba(255,215,0,0.18),0 0 32px rgba(255,215,0,0.25);cursor:pointer;transition:all 0.3s;" onclick="document.getElementById('adminAvatarUpload').click()" title="Click to change photo">
+              <span id="adminProfileAvatarInitial">A</span>
+              <img id="adminProfileAvatarImg" style="display:none;width:100%;height:100%;object-fit:cover;" />
+            </div>
+            <input type="file" id="adminAvatarUpload" accept="image/*" style="display:none;" onchange="handleAdminProfilePhoto(this)">
+            <div style="font-size:1.4rem;font-weight:800;color:var(--accent);margin-bottom:4px;" id="adminProfileDisplayName">Admin</div>
+            <div style="font-size:0.85rem;color:var(--text2);margin-bottom:14px;">@zequoz · Super Administrator</div>
+            <div style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:rgba(255,215,0,0.1);border:1px solid rgba(255,215,0,0.28);border-radius:20px;font-size:0.78rem;color:var(--accent);font-weight:600;">
+              🔒 Master Admin · Protected Account
+            </div>
+            <div style="margin-top:18px;">
+              <label class="btn btn-primary btn-sm" style="cursor:pointer;">📷 Change Photo<input type="file" accept="image/*" style="display:none;" onchange="handleAdminProfilePhoto(this)"></label>
+            </div>
+          </div>
+          <!-- Edit Fields -->
+          <div class="card" style="border:1px solid var(--border);margin-bottom:20px;">
+            <div class="card-title">✏️ Edit Profile</div>
+            <div class="form-group-sm" style="margin-bottom:16px;">
+              <label>Display Name</label>
+              <input id="ap-name" type="text" placeholder="Admin name...">
+            </div>
+            <div class="form-group-sm" style="margin-bottom:16px;">
+              <label>Username</label>
+              <input id="ap-username" type="text" placeholder="zequoz">
+              <div style="font-size:0.72rem;color:var(--text2);margin-top:4px;">⚠️ Changing username will affect next login</div>
+            </div>
+            <div class="form-group-sm" style="margin-bottom:16px;">
+              <label>New Password</label>
+              <input id="ap-password" type="password" placeholder="Leave blank to keep current...">
+            </div>
+            <div class="form-group-sm" style="margin-bottom:20px;">
+              <label>Confirm Password</label>
+              <input id="ap-confirmPassword" type="password" placeholder="Repeat new password...">
+            </div>
+            <div style="padding:12px 16px;background:rgba(255,215,0,0.07);border:1px solid rgba(255,215,0,0.18);border-radius:10px;margin-bottom:20px;font-size:0.8rem;color:var(--text2);line-height:1.7;">
+              🛡️ <strong style="color:var(--accent);">Security Notice:</strong><br>
+              These settings are exclusively for the master administrator. No other user — including other admins — can access or modify this profile.
+            </div>
+            <button class="btn btn-primary" style="width:100%;padding:14px;" onclick="saveAdminProfile()">💾 Save Changes</button>
+          </div>
+          <!-- Account Info -->
+          <div class="card" style="border:1px solid rgba(255,68,68,0.25);">
+            <div class="card-title" style="color:var(--danger);">⚠️ Account Info</div>
+            <div style="font-size:0.83rem;color:var(--text2);line-height:2;">
+              <div>🔑 <strong>Account Type:</strong> <span style="color:var(--accent);">Super Administrator</span></div>
+              <div>🏷️ <strong>System ID:</strong> <span style="color:var(--text);">admin</span></div>
+              <div>🔒 <strong>Protection Level:</strong> <span style="color:var(--success);">Maximum</span></div>
+              <div>👥 <strong>Can Edit:</strong> <span style="color:var(--text);">All other users</span></div>
+              <div>🚫 <strong>Can Be Edited By:</strong> <span style="color:var(--danger);">Nobody</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════ PERSONAL PAGE ════════ -->
+      <div class="page" id="page-personal">
+        <div class="section-header">
+          <div class="section-title">🕌 <span data-i18n="personal">Personal Tracker</span></div>
+          <div class="d-flex gap-8">
+            <div style="font-size:0.8rem;color:var(--text2);" id="personalDate"></div>
+            <button class="btn btn-ghost btn-sm" onclick="resetPersonal()" data-i18n="resetDay">Reset Day</button>
+          </div>
+        </div>
+
+        <div class="grid-2" style="gap:16px;">
+          <div class="card">
+            <div class="card-title">🕌 <span data-i18n="prayers">Daily Prayers</span></div>
+            <div id="prayerTracker"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">📖 <span data-i18n="quran">Quran Reading</span></div>
+            <div class="tracker-item">
+              <div class="tracker-label" data-i18n="pagesRead">Pages Read</div>
+              <div class="tracker-controls">
+                <button class="tracker-btn" onclick="adjustTracker('quranPages',-1)">−</button>
+                <div class="tracker-count" id="quranPages">0</div>
+                <button class="tracker-btn" onclick="adjustTracker('quranPages',1)">+</button>
+              </div>
+            </div>
+            <div class="tracker-item">
+              <div class="tracker-label" data-i18n="versesMemorized">Verses Memorized</div>
+              <div class="tracker-controls">
+                <button class="tracker-btn" onclick="adjustTracker('verses',-1)">−</button>
+                <div class="tracker-count" id="verses">0</div>
+                <button class="tracker-btn" onclick="adjustTracker('verses',1)">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">💝 <span data-i18n="charity">Charity & Sadaqah</span></div>
+            <div class="tracker-item">
+              <div class="tracker-label" data-i18n="charityAmount">Amount ($)</div>
+              <div class="tracker-controls">
+                <button class="tracker-btn" onclick="adjustTracker('charityAmt',-1)">−</button>
+                <div class="tracker-count" id="charityAmt">0</div>
+                <button class="tracker-btn" onclick="adjustTracker('charityAmt',1)">+</button>
+              </div>
+            </div>
+            <div class="tracker-item">
+              <div class="tracker-label" data-i18n="charityActs">Good Deeds</div>
+              <div class="tracker-controls">
+                <button class="tracker-btn" onclick="adjustTracker('charityActs',-1)">−</button>
+                <div class="tracker-count" id="charityActs">0</div>
+                <button class="tracker-btn" onclick="adjustTracker('charityActs',1)">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">📊 <span data-i18n="weeklyProgress">Weekly Progress</span></div>
+            <div id="weeklyProgress"></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /page-content -->
+  </div><!-- /main-content -->
+</div><!-- /app -->
+
+<!-- ═══════════════════════════ MODALS ═══════════════════════════ -->
+
+<!-- CLIENT MODAL -->
+<div class="modal-overlay" id="clientModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" id="clientModalTitle" data-i18n="addClient">Add Client</div>
+      <button class="modal-close" onclick="closeModal('clientModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group-sm"><label data-i18n="name">Name</label><input id="c-name" placeholder="Client Name"></div>
+        <div class="form-group-sm"><label data-i18n="phone">Phone</label><input id="c-phone" placeholder="+20..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group-sm"><label data-i18n="industry">Industry</label><input id="c-industry" placeholder="E-commerce, Real Estate..."></div>
+        <div class="form-group-sm"><label data-i18n="status">Status</label>
+          <select id="c-status">
+            <option>Active</option><option>Inactive</option><option>Lead</option><option>Pending</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group-sm"><label data-i18n="leadScore">Lead Score (1-10)</label><input id="c-score" type="number" min="1" max="10" placeholder="8"></div>
+        <div class="form-group-sm"><label data-i18n="adBudget">Ad Budget ($)</label><input id="c-budget" type="number" placeholder="5000"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group-sm"><label data-i18n="revenue">Revenue ($)</label><input id="c-revenue" type="number" placeholder="15000" oninput="autoCalcProfit()"></div>
+        <div class="form-group-sm"><label data-i18n="profit">Profit ($) <span style="font-size:0.7rem;color:var(--accent);">(auto 33%)</span></label><input id="c-profit" type="number" placeholder="4950"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group-sm"><label data-i18n="moneyOutside">Money Outside ($)</label><input id="c-outside" type="number" placeholder="0"></div>
+        <div class="form-group-sm"><label data-i18n="email">Email</label><input id="c-email" placeholder="client@email.com"></div>
+      </div>
+      <div class="form-row single">
+        <div class="form-group-sm"><label data-i18n="notes">Notes</label><textarea id="c-notes" placeholder="Client notes..."></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('clientModal')" data-i18n="cancel">Cancel</button>
+      <button class="btn btn-primary" onclick="saveClient()" data-i18n="save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- CLIENT DETAIL MODAL -->
+<div class="modal-overlay" id="clientDetailModal">
+  <div class="modal-box" style="max-width:600px;">
+    <div class="modal-header">
+      <div class="modal-title" id="cdName">Client Profile</div>
+      <button class="modal-close" onclick="closeModal('clientDetailModal')">×</button>
+    </div>
+    <div class="modal-body" id="clientDetailBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-danger btn-sm" onclick="deleteClientFromDetail()" data-i18n="delete">Delete</button>
+      <button class="btn btn-ghost" onclick="closeModal('clientDetailModal')" data-i18n="close">Close</button>
+      <button class="btn btn-primary" onclick="editClientFromDetail()" data-i18n="edit">Edit</button>
+    </div>
+  </div>
+</div>
+
+<!-- AD MODAL -->
+<div class="modal-overlay" id="adModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" id="adModalTitle" data-i18n="addAdSet">Add Ad Set</div>
+      <button class="modal-close" onclick="closeModal('adModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group-sm"><label data-i18n="adSetName">Ad Set Name</label><input id="ad-name" placeholder="Summer Campaign..."></div>
+        <div class="form-group-sm"><label data-i18n="client">Client</label><input id="ad-client" placeholder="Client name"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group-sm"><label data-i18n="platform">Platform</label>
+          <select id="ad-platform">
+            <option>Facebook</option><option>Instagram</option><option>TikTok</option><option>Google</option><option>YouTube</option><option>Snapchat</option>
+          </select>
+        </div>
+        <div class="form-group-sm"><label data-i18n="budget">Budget ($)</label><input id="ad-budget" type="number" placeholder="2000"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group-sm"><label data-i18n="videos">Videos Count</label><input id="ad-videos" type="number" placeholder="5"></div>
+        <div class="form-group-sm"><label data-i18n="designs">Designs Count</label><input id="ad-designs" type="number" placeholder="10"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group-sm"><label data-i18n="status">Status</label>
+          <select id="ad-status">
+            <option>Running</option><option>Paused</option><option>Draft</option><option>Completed</option>
+          </select>
+        </div>
+        <div class="form-group-sm"><label data-i18n="isWinner">Mark as Winner?</label>
+          <select id="ad-winner">
+            <option value="0">No</option><option value="1">Yes ⭐</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row single">
+        <div class="form-group-sm"><label data-i18n="notes">Notes</label><textarea id="ad-notes" placeholder="Ad set notes..."></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('adModal')" data-i18n="cancel">Cancel</button>
+      <button class="btn btn-primary" onclick="saveAd()" data-i18n="save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- TEAM MODAL -->
+<div class="modal-overlay" id="teamModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n="addMember">Add Team Member</div>
+      <button class="modal-close" onclick="closeModal('teamModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group-sm"><label data-i18n="name">Name</label><input id="tm-name" placeholder="Member name"></div>
+        <div class="form-group-sm"><label data-i18n="role">Role</label><input id="tm-role" placeholder="Designer, Developer..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group-sm"><label data-i18n="email">Email</label><input id="tm-email" placeholder="email@example.com"></div>
+        <div class="form-group-sm"><label data-i18n="phone">Phone</label><input id="tm-phone" placeholder="+20..."></div>
+      </div>
+      <div class="form-row single">
+        <div class="form-group-sm"><label data-i18n="status">Status</label>
+          <select id="tm-status"><option>Active</option><option>Busy</option><option>On Leave</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('teamModal')" data-i18n="cancel">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTeamMember()" data-i18n="save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- TASK MODAL -->
+<div class="modal-overlay" id="taskModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n="addTask">Add Task</div>
+      <button class="modal-close" onclick="closeModal('taskModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row single">
+        <div class="form-group-sm"><label data-i18n="task">Task</label><input id="tk-task" placeholder="Task description..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group-sm"><label data-i18n="assignedTo">Assigned To</label>
+          <select id="tk-assign"></select>
+        </div>
+        <div class="form-group-sm"><label data-i18n="priority">Priority</label>
+          <select id="tk-priority"><option>High</option><option>Medium</option><option>Low</option></select>
+        </div>
+      </div>
+      <div class="form-row single">
+        <div class="form-group-sm"><label data-i18n="status">Status</label>
+          <select id="tk-status"><option>To Do</option><option>In Progress</option><option>Done</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('taskModal')" data-i18n="cancel">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTask()" data-i18n="save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- LEAD MODAL -->
+<div class="modal-overlay" id="leadModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n="addLead">Add Lead</div>
+      <button class="modal-close" onclick="closeModal('leadModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group-sm"><label data-i18n="name">Name</label><input id="ld-name" placeholder="Lead name"></div>
+        <div class="form-group-sm"><label data-i18n="phone">Phone</label><input id="ld-phone" placeholder="+20..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group-sm"><label data-i18n="source">Source</label>
+          <select id="ld-source"><option>Facebook</option><option>Instagram</option><option>Referral</option><option>Website</option><option>Cold Call</option><option>Other</option></select>
+        </div>
+        <div class="form-group-sm"><label data-i18n="status">Status</label>
+          <select id="ld-status"><option>New</option><option>Contacted</option><option>Qualified</option><option>Proposal</option><option>Closed Won</option><option>Closed Lost</option></select>
+        </div>
+      </div>
+      <div class="form-row single">
+        <div class="form-group-sm"><label data-i18n="notes">Notes</label><textarea id="ld-notes" placeholder="Lead notes..."></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('leadModal')" data-i18n="cancel">Cancel</button>
+      <button class="btn btn-primary" onclick="saveLead()" data-i18n="save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONTENT MODAL -->
+<div class="modal-overlay" id="contentModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n="addContent">Add Content</div>
+      <button class="modal-close" onclick="closeModal('contentModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row single">
+        <div class="form-group-sm"><label data-i18n="title">Title</label><input id="ct-title" placeholder="Content title..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group-sm"><label data-i18n="type">Type</label>
+          <select id="ct-type"><option>Video</option><option>Image</option><option>Story</option><option>Reel</option><option>Blog</option><option>Caption</option></select>
+        </div>
+        <div class="form-group-sm"><label data-i18n="platform">Platform</label>
+          <select id="ct-platform"><option>Facebook</option><option>Instagram</option><option>TikTok</option><option>YouTube</option><option>Website</option></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group-sm"><label data-i18n="status">Status</label>
+          <select id="ct-status"><option>Idea</option><option>In Progress</option><option>Review</option><option>Published</option></select>
+        </div>
+        <div class="form-group-sm"><label data-i18n="client">Client</label><input id="ct-client" placeholder="Client name"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('contentModal')" data-i18n="cancel">Cancel</button>
+      <button class="btn btn-primary" onclick="saveContent()" data-i18n="save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- GOAL MODAL -->
+<div class="modal-overlay" id="goalModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n="addGoal">Add / Edit Goal</div>
+      <button class="modal-close" onclick="closeModal('goalModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row single">
+        <div class="form-group-sm"><label data-i18n="goalTitle">Goal Title</label><input id="gl-title" placeholder="Egypt Clients..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group-sm"><label data-i18n="current">Current</label><input id="gl-current" type="number" placeholder="0"></div>
+        <div class="form-group-sm"><label data-i18n="target">Target</label><input id="gl-target" type="number" placeholder="10"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group-sm"><label data-i18n="category">Category</label>
+          <select id="gl-cat"><option>Clients</option><option>Revenue</option><option>Leads</option><option>Other</option></select>
+        </div>
+        <div class="form-group-sm"><label data-i18n="emoji">Icon</label><input id="gl-emoji" placeholder="🇪🇬" maxlength="4"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('goalModal')" data-i18n="cancel">Cancel</button>
+      <button class="btn btn-primary" onclick="saveGoal()" data-i18n="save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- NOTE MODAL -->
+<div class="modal-overlay" id="noteModal">
+  <div class="modal-box" style="max-width:420px;">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n="addNote">Add Note</div>
+      <button class="modal-close" onclick="closeModal('noteModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group-sm"><label data-i18n="note">Note</label><textarea id="nt-text" placeholder="Write your note..." style="min-height:100px;"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('noteModal')" data-i18n="cancel">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDashNote()" data-i18n="save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT PENDING MODAL -->
+<div class="modal-overlay" id="pendingModal">
+  <div class="modal-box" style="max-width:360px;">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n="editPending">Edit Pending Money</div>
+      <button class="modal-close" onclick="closeModal('pendingModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group-sm"><label data-i18n="pendingMoney">Pending Money ($)</label><input id="pm-val" type="number" placeholder="28000"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('pendingModal')" data-i18n="cancel">Cancel</button>
+      <button class="btn btn-primary" onclick="savePending()" data-i18n="save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal-box" style="max-width:360px;">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n="confirm">Confirm Action</div>
+      <button class="modal-close" onclick="closeModal('confirmModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:0.95rem;color:var(--text);" id="confirmMsg">Are you sure?</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('confirmModal')" data-i18n="cancel">Cancel</button>
+      <button class="btn btn-danger" id="confirmOkBtn" data-i18n="confirm">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- MEETING LINK MODAL -->
+<div class="modal-overlay" id="meetingLinkModal">
+  <div class="modal-box" style="max-width:480px;">
+    <div class="modal-header">
+      <div class="modal-title">📹 Set Meeting Link</div>
+      <button class="modal-close" onclick="closeModal('meetingLinkModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group-sm"><label>Meeting Title</label><input id="ml-title" placeholder="Weekly Team Sync..."></div>
+      <div class="form-group-sm" style="margin-top:12px;"><label>Google Meet / Zoom Link</label><input id="ml-link" placeholder="https://meet.google.com/..."></div>
+      <div class="form-group-sm" style="margin-top:12px;"><label>Date & Time</label><input id="ml-datetime" type="datetime-local"></div>
+      <div class="form-group-sm" style="margin-top:12px;"><label>Notes</label><textarea id="ml-notes" placeholder="Meeting agenda..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('meetingLinkModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveMeetingLink()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD USER MODAL -->
+<div class="modal-overlay" id="addUserModal">
+  <div class="modal-box" style="max-width:560px;">
+    <div class="modal-header">
+      <div class="modal-title" id="addUserModalTitle">➕ Add User</div>
+      <button class="modal-close" onclick="closeModal('addUserModal')">×</button>
+    </div>
+    <div class="modal-body">
+
+      <!-- Avatar -->
+      <div style="text-align:center;margin-bottom:16px;">
+        <div id="userAvatarPreview" style="width:80px;height:80px;border-radius:50%;background:var(--accent);color:#000;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.8rem;margin:0 auto 10px;overflow:hidden;">
+          <span id="userAvatarInitial">?</span>
+          <img id="userAvatarImg" style="display:none;width:100%;height:100%;object-fit:cover;" />
+        </div>
+        <label class="btn btn-ghost btn-sm" style="cursor:pointer;">📷 Upload Photo<input type="file" accept="image/*" style="display:none;" onchange="handleUserPhoto(this)"></label>
+      </div>
+
+      <!-- Basic Info -->
+      <div class="form-row">
+        <div class="form-group-sm"><label>Full Name</label><input id="u-name" placeholder="Ahmed Mohamed" oninput="updateAvatarInitial()"></div>
+        <div class="form-group-sm"><label>Username</label><input id="u-username" placeholder="ahmed.m"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group-sm"><label>Password</label><input type="password" id="u-password" placeholder="••••••••"></div>
+        <div class="form-group-sm"><label>Role / Position</label><input id="u-role" placeholder="Designer, Developer..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group-sm"><label>Email</label><input id="u-email" placeholder="ahmed@zequoz.com"></div>
+        <div class="form-group-sm"><label>Phone</label><input id="u-phone" placeholder="+20..."></div>
+      </div>
+
+      <!-- ADMIN TOGGLE -->
+      <div style="margin:14px 0;padding:14px 16px;background:var(--bg3);border-radius:12px;border:1px solid var(--border);">
+        <label style="display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none;">
+          <div style="position:relative;width:44px;height:24px;flex-shrink:0;">
+            <input type="checkbox" id="u-isAdmin" onchange="toggleAdminMode()" style="opacity:0;width:0;height:0;position:absolute;">
+            <div id="adminToggleTrack" style="position:absolute;inset:0;border-radius:12px;background:var(--border);transition:background 0.3s;"></div>
+            <div id="adminToggleThumb" style="position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform 0.3s;box-shadow:0 1px 4px rgba(0,0,0,0.4);"></div>
+          </div>
+          <div>
+            <div style="font-weight:700;font-size:0.9rem;">⚡ Admin Access</div>
+            <div style="font-size:0.75rem;color:var(--text2);">Full control — all pages, all stats, all features</div>
+          </div>
+          <span id="adminBadge" style="display:none;margin-left:auto;" class="badge badge-warning">ADMIN</span>
+        </label>
+      </div>
+
+      <!-- PERMISSIONS SECTION — hidden when admin -->
+      <div id="permissionsSection">
+        <!-- Pages -->
+        <div style="margin-bottom:12px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <label style="font-weight:700;font-size:0.85rem;">📄 Pages Access</label>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-ghost btn-sm" style="font-size:0.72rem;padding:4px 8px;" onclick="setAllPagePerms(true)">All ✓</button>
+              <button type="button" class="btn btn-ghost btn-sm" style="font-size:0.72rem;padding:4px 8px;" onclick="setAllPagePerms(false)">None ✗</button>
+            </div>
+          </div>
+          <div id="permissionsCheckboxes" style="display:flex;flex-wrap:wrap;gap:6px;">
+            <label class="perm-chip"><input type="checkbox" value="dashboard" checked> 📊 Dashboard</label>
+            <label class="perm-chip"><input type="checkbox" value="crm"> 👥 CRM</label>
+            <label class="perm-chip"><input type="checkbox" value="ads"> 📢 Ads</label>
+            <label class="perm-chip"><input type="checkbox" value="media"> 📅 Media</label>
+            <label class="perm-chip"><input type="checkbox" value="team"> 🤝 Team</label>
+            <label class="perm-chip"><input type="checkbox" value="sales"> 💰 Sales</label>
+            <label class="perm-chip"><input type="checkbox" value="content"> ✍️ Content</label>
+            <label class="perm-chip"><input type="checkbox" value="goals"> 🎯 Goals</label>
+            <label class="perm-chip"><input type="checkbox" value="personal"> 🕌 Personal</label>
+            <label class="perm-chip"><input type="checkbox" value="meetings" checked> 📹 Meetings</label>
+            <label class="perm-chip"><input type="checkbox" value="chat" checked> 💬 Chat</label>
+          </div>
+        </div>
+
+        <!-- Dashboard Stats -->
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <label style="font-weight:700;font-size:0.85rem;">📊 Dashboard Stats Visible</label>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-ghost btn-sm" style="font-size:0.72rem;padding:4px 8px;" onclick="setAllStatPerms(true)">All ✓</button>
+              <button type="button" class="btn btn-ghost btn-sm" style="font-size:0.72rem;padding:4px 8px;" onclick="setAllStatPerms(false)">None ✗</button>
+            </div>
+          </div>
+          <div id="statsPermCheckboxes" style="display:flex;flex-wrap:wrap;gap:6px;">
+            <label class="perm-chip"><input type="checkbox" value="stat_clients"> 👥 Total Clients</label>
+            <label class="perm-chip"><input type="checkbox" value="stat_active"> ✅ Active Clients</label>
+            <label class="perm-chip"><input type="checkbox" value="stat_revenue"> 💵 Total Revenue</label>
+            <label class="perm-chip"><input type="checkbox" value="stat_profit"> 📈 Total Profit</label>
+            <label class="perm-chip"><input type="checkbox" value="stat_pending"> ⏳ Pending Money</label>
+            <label class="perm-chip"><input type="checkbox" value="stat_outside"> 💸 Money Outside</label>
+            <label class="perm-chip"><input type="checkbox" value="stat_team"> 🤝 Team Members</label>
+            <label class="perm-chip"><input type="checkbox" value="stat_leads"> 🎯 Total Leads</label>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('addUserModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveUser()">Save User</button>
+    </div>
+  </div>
+</div>
+
+<!-- USER PROFILE MODAL -->
+<div class="modal-overlay" id="profileModal">
+  <div class="modal-box" style="max-width:480px;">
+    <div class="modal-header">
+      <div class="modal-title">👤 My Profile</div>
+      <button class="modal-close" onclick="closeModal('profileModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <!-- Avatar -->
+      <div style="text-align:center;margin-bottom:20px;">
+        <div id="profileAvatarPreview" style="width:100px;height:100px;border-radius:50%;background:var(--accent);color:#000;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:2rem;margin:0 auto 12px;overflow:hidden;border:3px solid var(--border);">
+          <span id="profileAvatarInitial">A</span>
+          <img id="profileAvatarImg" style="display:none;width:100%;height:100%;object-fit:cover;" />
+        </div>
+        <label class="btn btn-primary btn-sm" style="cursor:pointer;">📷 Change Photo<input type="file" accept="image/*" style="display:none;" onchange="handleProfilePhoto(this)"></label>
+        <div style="font-size:0.75rem;color:var(--text2);margin-top:8px;">Only you can change your profile picture</div>
+      </div>
+      
+      <!-- Editable Fields -->
+      <div class="form-group-sm" style="margin-bottom:14px;">
+        <label>Email Address</label>
+        <input id="p-email" type="email" placeholder="your@email.com">
+      </div>
+      <div class="form-group-sm" style="margin-bottom:14px;">
+        <label>Password (leave blank to keep current)</label>
+        <input id="p-password" type="password" placeholder="••••••••">
+      </div>
+      
+      <!-- Read-Only Fields -->
+      <div style="padding:14px;background:var(--bg3);border-radius:10px;border:1px solid var(--border);margin-bottom:14px;">
+        <div style="font-size:0.75rem;color:var(--text2);text-transform:uppercase;margin-bottom:10px;font-weight:600;">Read-Only Information</div>
+        <div style="display:grid;gap:8px;font-size:0.85rem;">
+          <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:8px;">
+            <span color="var(--text2);">Name:</span>
+            <span id="p-name" style="font-weight:600;">—</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:8px;">
+            <span color="var(--text2);">Username:</span>
+            <span id="p-username" style="font-weight:600;">—</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding-bottom:8px;">
+            <span color="var(--text2);">Role:</span>
+            <span id="p-role" style="font-weight:600;">—</span>
+          </div>
+        </div>
+      </div>
+      
+      <div style="padding:10px 12px;background:rgba(255,215,0,0.1);border-radius:8px;border-left:3px solid var(--accent);font-size:0.8rem;color:var(--text2);">
+        ℹ️ You can only edit your profile picture, email, and password. Other information can only be changed by an administrator.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('profileModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveProfile()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toastContainer"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+//  ZEQUOZ SYSTEM — CORE JS
+// ══════════════════════════════════════════════════════════════════
+
+// ─── STATE ───
+let DB = {
+  clients:[],
+  ads:[],
+  media:[],
+  team:[],
+  tasks:[],
+  leads:[],
+  content:[],
+  goals:[],
+  notes:[],
+  chat:[],
+  privateChat:{},
+  meeting:{title:'',link:'',datetime:'',notes:''},
+  users:[],
+  personal:{prayers:{fajr:0,duhr:0,asr:0,maghrib:0,isha:0},quranPages:0,verses:0,charityAmt:0,charityActs:0,lastReset:''},
+  settings:{pending:28000,theme:'dark',lang:'en'},
+  session:{loggedIn:false,currentUser:null}
+};
+let currentLang='en';
+let editingId=null;
+let currentClientId=null;
+let crmFilter='all';
+
+// ─── TRANSLATIONS ───
+const T={
+  en:{
+    system:'SYSTEM',dashboard:'Dashboard',crm:'CRM',ads:'Ads Manager',media:'Media Plan',
+    team:'Team',sales:'Sales',content:'Content',goals:'Goals',personal:'Personal',
+    loggedAs:'Logged in as',logout:'Logout',dark:'Dark',light:'Light',
+    totalClients:'Total Clients',activeClients:'Active Clients',totalRevenue:'Total Revenue',
+    totalProfit:'Total Profit',pendingMoney:'Pending Money',moneyOutside:'Money Outside',
+    teamMembers:'Team Members',totalLeads:'Total Leads',registered:'Registered',
+    currentlyActive:'Currently Active',allClients:'All Clients',est33:'Est. 33%',
+    clickEdit:'Click to edit',fromClients:'From Clients',active:'Active',inPipeline:'In Pipeline',
+    machineMode:'Machine Mode — Top Tasks',dailyNotes:'Daily Notes',add:'Add',
+    noTasks:'No tasks assigned yet.',noNotes:'No notes yet.',noClients:'No clients yet.',
+    recentClients:'Recent Clients',clientManagement:'Client Management',
+    searchClients:'Search clients...',addClient:'Add Client',all:'All',
+    inactive:'Inactive',lead:'Lead',name:'Name',phone:'Phone',industry:'Industry',
+    status:'Status',leadScore:'Lead Score (1-10)',adBudget:'Ad Budget ($)',
+    revenue:'Revenue ($)',profit:'Profit ($)',moneyOutsideF:'Money Outside ($)',
+    email:'Email',notes:'Notes',cancel:'Cancel',save:'Save',edit:'Edit',delete:'Delete',
+    close:'Close',addAdSet:'Add Ad Set',adSetName:'Ad Set Name',client:'Client',
+    platform:'Platform',budget:'Budget ($)',videos:'Videos Count',designs:'Designs Count',
+    isWinner:'Mark as Winner?',noAds:'No ad sets yet.',day:'Day',content:'Content',
+    objective:'Objective',totalBudget:'Total Budget:',addMember:'Add Member',
+    role:'Role',noTeam:'No team members yet.',tasks:'Tasks',addTask:'Add Task',
+    task:'Task',assignedTo:'Assigned To',priority:'Priority',actions:'Actions',
+    leadPipeline:'Lead Pipeline',addLead:'Add Lead',source:'Source',addContent:'Add Content',
+    title:'Title',type:'Type',addGoal:'Add Goal',goalTitle:'Goal Title',current:'Current',
+    target:'Target',category:'Category',emoji:'Icon',prayers:'Daily Prayers',
+    quran:'Quran Reading',pagesRead:'Pages Read',versesMemorized:'Verses Memorized',
+    charity:'Charity & Sadaqah',charityAmount:'Amount ($)',charityActs:'Good Deeds',
+    weeklyProgress:'Weekly Progress',resetDay:'Reset Day',addNote:'Add Note',note:'Note',
+    editPending:'Edit Pending Money',confirm:'Confirm',confirmDel:'Are you sure you want to delete this item?',
+    winner:'Winner',running:'Running',paused:'Paused',draft:'Draft',completed:'Completed',
+    fajr:'Fajr',duhr:'Dhuhr',asr:'Asr',maghrib:'Maghrib',isha:'Isha',
+    donePrayer:'Done',pendingPrayer:'Pending',loginWelcome:'Welcome back! Please sign in.',
+    username:'Username',password:'Password',signin:'Sign In',
+    noContent:'No content yet.',noLeads:'No leads yet.'
+  },
+  ar:{
+    system:'النظام',dashboard:'لوحة التحكم',crm:'إدارة العملاء',ads:'مدير الإعلانات',
+    media:'خطة الميديا',team:'الفريق',sales:'المبيعات',content:'المحتوى',
+    goals:'الأهداف',personal:'الشخصي',loggedAs:'تسجيل الدخول كـ',logout:'تسجيل الخروج',
+    dark:'داكن',light:'فاتح',totalClients:'إجمالي العملاء',activeClients:'العملاء النشطون',
+    totalRevenue:'إجمالي الإيرادات',totalProfit:'إجمالي الأرباح',pendingMoney:'المبالغ المعلقة',
+    moneyOutside:'الأموال الخارجية',teamMembers:'أعضاء الفريق',totalLeads:'إجمالي العملاء المحتملين',
+    registered:'مسجّل',currentlyActive:'نشط حالياً',allClients:'جميع العملاء',
+    est33:'تقدير 33٪',clickEdit:'انقر للتعديل',fromClients:'من العملاء',
+    active:'نشط',inPipeline:'في المسار',machineMode:'وضع الآلة — أهم المهام',
+    dailyNotes:'ملاحظات يومية',add:'إضافة',noTasks:'لا توجد مهام بعد.',
+    noNotes:'لا توجد ملاحظات بعد.',noClients:'لا يوجد عملاء بعد.',
+    recentClients:'أحدث العملاء',clientManagement:'إدارة العملاء',
+    searchClients:'ابحث عن عميل...',addClient:'إضافة عميل',all:'الكل',
+    inactive:'غير نشط',lead:'عميل محتمل',name:'الاسم',phone:'الهاتف',
+    industry:'القطاع',status:'الحالة',leadScore:'درجة العميل (1-10)',
+    adBudget:'ميزانية الإعلانات ($)',revenue:'الإيرادات ($)',profit:'الأرباح ($)',
+    moneyOutsideF:'الأموال الخارجية ($)',email:'البريد الإلكتروني',notes:'ملاحظات',
+    cancel:'إلغاء',save:'حفظ',edit:'تعديل',delete:'حذف',close:'إغلاق',
+    addAdSet:'إضافة مجموعة إعلانات',adSetName:'اسم المجموعة',client:'العميل',
+    platform:'المنصة',budget:'الميزانية ($)',videos:'عدد الفيديوهات',
+    designs:'عدد التصاميم',isWinner:'تحديد كفائز؟',noAds:'لا توجد مجموعات إعلانية بعد.',
+    day:'اليوم',content:'المحتوى',objective:'الهدف',totalBudget:'إجمالي الميزانية:',
+    addMember:'إضافة عضو',role:'الدور',noTeam:'لا يوجد أعضاء في الفريق بعد.',
+    tasks:'المهام',addTask:'إضافة مهمة',task:'المهمة',assignedTo:'مُسند إلى',
+    priority:'الأولوية',actions:'الإجراءات',leadPipeline:'مسار المبيعات',
+    addLead:'إضافة عميل محتمل',source:'المصدر',addContent:'إضافة محتوى',
+    title:'العنوان',type:'النوع',addGoal:'إضافة هدف',goalTitle:'عنوان الهدف',
+    current:'الحالي',target:'الهدف',category:'الفئة',emoji:'أيقونة',
+    prayers:'الصلوات اليومية',quran:'قراءة القرآن',pagesRead:'الصفحات المقروءة',
+    versesMemorized:'الآيات المحفوظة',charity:'الصدقة والخير',charityAmount:'المبلغ ($)',
+    charityActs:'الأعمال الخيرية',weeklyProgress:'التقدم الأسبوعي',resetDay:'إعادة تعيين اليوم',
+    addNote:'إضافة ملاحظة',note:'ملاحظة',editPending:'تعديل المبالغ المعلقة',
+    confirm:'تأكيد',confirmDel:'هل أنت متأكد من حذف هذا العنصر؟',
+    winner:'فائز',running:'يعمل',paused:'متوقف',draft:'مسودة',completed:'مكتمل',
+    fajr:'الفجر',duhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء',
+    donePrayer:'مكتملة',pendingPrayer:'معلقة',loginWelcome:'أهلاً! سجّل دخولك.',
+    username:'اسم المستخدم',password:'كلمة المرور',signin:'تسجيل الدخول',
+    noContent:'لا يوجد محتوى بعد.',noLeads:'لا يوجد عملاء محتملون بعد.'
+  }
+};
+
+function t(key){return (T[currentLang]&&T[currentLang][key])||T.en[key]||key;}
+
+// ════════════════════════════════════════════════════════
+//  SUPABASE CONFIG
+// ════════════════════════════════════════════════════════
+const SUPA_URL = 'https://jboyxikwhbehecbyszjg.supabase.co';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impib3l4aWt3aGJlaGVjYnlzempnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2MzM5ODUsImV4cCI6MjA5MzIwOTk4NX0.Jr63Yz-ZwfgJQXIr2bKeaJFvyP5cWd1xKmx7kVLlK7g';
+const supa = supabase.createClient(SUPA_URL, SUPA_KEY);
+
+// ─── SUPABASE DB HELPERS ───
+async function supaFetch(table, query){
+  try{
+    const {data,error} = await query;
+    if(error){console.error('Supa error ['+table+']:', error.message);}
+    return data||[];
+  }catch(e){console.error('Supa fetch failed:', e);return [];}
+}
+
+// ─── SAVE helpers per entity ───
+async function dbSaveClient(c){
+  const {error}=await supa.from('clients').upsert({
+    id:c.id, name:c.name, phone:c.phone||'', industry:c.industry||'',
+    status:c.status||'Active', score:c.score||'', budget:c.budget||0,
+    revenue:c.revenue||0, profit:c.profit||0, outside:c.outside||0,
+    email:c.email||'', notes:c.notes||''
+  });
+  if(error)console.error('save client',error.message);
+}
+async function dbDeleteClient(id){await supa.from('clients').delete().eq('id',id);}
+
+async function dbSaveAd(a){
+  const {error}=await supa.from('ads').upsert({
+    id:a.id, name:a.name, client:a.client||'', platform:a.platform||'Facebook',
+    budget:a.budget||0, videos:a.videos||0, designs:a.designs||0,
+    status:a.status||'Running', winner:a.winner||'0', notes:a.notes||''
+  });
+  if(error)console.error('save ad',error.message);
+}
+async function dbDeleteAd(id){await supa.from('ads').delete().eq('id',id);}
+
+async function dbSaveTeam(m){
+  const {error}=await supa.from('team').upsert({
+    id:m.id, name:m.name, role:m.role||'', email:m.email||'',
+    phone:m.phone||'', status:m.status||'Active'
+  });
+  if(error)console.error('save team',error.message);
+}
+async function dbDeleteTeam(id){await supa.from('team').delete().eq('id',id);}
+
+async function dbSaveTask(tk){
+  const {error}=await supa.from('tasks').upsert({
+    id:tk.id, task:tk.task, assigned_to:tk.assignedTo||'',
+    priority:tk.priority||'Medium', status:tk.status||'To Do'
+  });
+  if(error)console.error('save task',error.message);
+}
+async function dbDeleteTask(id){await supa.from('tasks').delete().eq('id',id);}
+
+async function dbSaveLead(l){
+  const {error}=await supa.from('leads').upsert({
+    id:l.id, name:l.name, phone:l.phone||'', source:l.source||'',
+    status:l.status||'New', notes:l.notes||''
+  });
+  if(error)console.error('save lead',error.message);
+}
+async function dbDeleteLead(id){await supa.from('leads').delete().eq('id',id);}
+
+async function dbSaveContent(c){
+  const {error}=await supa.from('content').upsert({
+    id:c.id, title:c.title, type:c.type||'Video',
+    platform:c.platform||'Instagram', status:c.status||'Idea', client:c.client||''
+  });
+  if(error)console.error('save content',error.message);
+}
+async function dbDeleteContent(id){await supa.from('content').delete().eq('id',id);}
+
+async function dbSaveGoal(g){
+  const {error}=await supa.from('goals').upsert({
+    id:g.id, title:g.title, emoji:g.emoji||'🎯',
+    current:g.current||0, target:g.target||100, category:g.category||'General'
+  });
+  if(error)console.error('save goal',error.message);
+}
+async function dbDeleteGoal(id){await supa.from('goals').delete().eq('id',id);}
+
+async function dbSaveNote(n){
+  const {error}=await supa.from('notes').upsert({id:n.id, text:n.text, date:n.date||''});
+  if(error)console.error('save note',error.message);
+}
+async function dbDeleteNote(id){await supa.from('notes').delete().eq('id',id);}
+
+async function dbSaveMedia(m){
+  const {error}=await supa.from('media_plan').update({
+    platform:m.platform||'Facebook', budget:m.budget||0,
+    content:m.content||'', objective:m.objective||''
+  }).eq('day',m.day);
+  if(error)console.error('save media',error.message);
+}
+
+async function dbSaveSettings(){
+  const {error}=await supa.from('settings').upsert({
+    id:1, pending:DB.settings.pending||0,
+    theme:DB.settings.theme||'dark', lang:DB.settings.lang||'en',
+    admin_profile:DB.settings.adminProfile||{},
+    meeting:DB.meeting||{}
+  });
+  if(error)console.error('save settings',error.message);
+}
+
+async function dbSavePersonal(){
+  const {error}=await supa.from('personal').upsert({
+    id:1,
+    prayers:DB.personal.prayers,
+    quran_pages:DB.personal.quranPages||0,
+    verses:DB.personal.verses||0,
+    charity_amt:DB.personal.charityAmt||0,
+    charity_acts:DB.personal.charityActs||0,
+    last_reset:DB.personal.lastReset||''
+  });
+  if(error)console.error('save personal',error.message);
+}
+
+async function dbSaveUser(u){
+  const {error}=await supa.from('users').upsert({
+    id:u.id, name:u.name, username:u.username,
+    password:u.password||'', role:u.role||'',
+    email:u.email||'', phone:u.phone||'',
+    avatar:u.avatar||'', is_admin:!!u.isAdmin,
+    permissions:u.permissions||[]
+  });
+  if(error)console.error('save user',error.message);
+}
+async function dbDeleteUser(id){await supa.from('users').delete().eq('id',id);}
+
+async function dbSaveChatMsg(msg, chatKey){
+  const {error}=await supa.from('chat_messages').upsert({
+    id:msg.id, chat_key:chatKey,
+    user_id:msg.userId, user_name:msg.userName||'',
+    avatar:msg.avatar||'', text:msg.text,
+    time:msg.time||'', ts:msg.ts||Date.now(), read:!!msg.read
+  });
+  if(error)console.error('save chat',error.message);
+}
+async function dbMarkChatRead(chatKey, currentUserId){
+  await supa.from('chat_messages')
+    .update({read:true})
+    .eq('chat_key', chatKey)
+    .neq('user_id', currentUserId)
+    .eq('read', false);
+}
+
+// ─── LOAD ALL DATA FROM SUPABASE ───
+async function loadFromSupabase(){
+  _setSyncBadge('syncing');
+  try{
+    const [clients, ads, media, team, tasks, leads, content, goals, notes, settingsRows, personalRows, users, chatMsgs] = await Promise.all([
+      supa.from('clients').select('*').order('created_at'),
+      supa.from('ads').select('*').order('created_at'),
+      supa.from('media_plan').select('*').order('day'),
+      supa.from('team').select('*').order('created_at'),
+      supa.from('tasks').select('*').order('created_at'),
+      supa.from('leads').select('*').order('created_at'),
+      supa.from('content').select('*').order('created_at'),
+      supa.from('goals').select('*').order('created_at'),
+      supa.from('notes').select('*').order('created_at'),
+      supa.from('settings').select('*').eq('id',1),
+      supa.from('personal').select('*').eq('id',1),
+      supa.from('users').select('*').order('created_at'),
+      supa.from('chat_messages').select('*').order('ts'),
+    ]);
+
+    DB.clients = (clients.data||[]).map(r=>({
+      id:r.id, name:r.name, phone:r.phone||'', industry:r.industry||'',
+      status:r.status||'Active', score:r.score||'', budget:r.budget||0,
+      revenue:r.revenue||0, profit:r.profit||0, outside:r.outside||0,
+      email:r.email||'', notes:r.notes||''
+    }));
+    DB.ads = (ads.data||[]).map(r=>({
+      id:r.id, name:r.name, client:r.client||'', platform:r.platform||'Facebook',
+      budget:r.budget||0, videos:r.videos||0, designs:r.designs||0,
+      status:r.status||'Running', winner:r.winner||'0', notes:r.notes||''
+    }));
+    DB.media = (media.data||[]).map(r=>({
+      day:r.day, platform:r.platform||'Facebook',
+      budget:r.budget||0, content:r.content||'', objective:r.objective||''
+    }));
+    if(DB.media.length===0){
+      for(let i=1;i<=30;i++) DB.media.push({day:i,platform:'Facebook',budget:0,content:'',objective:''});
+    }
+    DB.team = (team.data||[]).map(r=>({
+      id:r.id, name:r.name, role:r.role||'',
+      email:r.email||'', phone:r.phone||'', status:r.status||'Active'
+    }));
+    DB.tasks = (tasks.data||[]).map(r=>({
+      id:r.id, task:r.task, assignedTo:r.assigned_to||'',
+      priority:r.priority||'Medium', status:r.status||'To Do'
+    }));
+    DB.leads = (leads.data||[]).map(r=>({
+      id:r.id, name:r.name, phone:r.phone||'',
+      source:r.source||'', status:r.status||'New', notes:r.notes||''
+    }));
+    DB.content = (content.data||[]).map(r=>({
+      id:r.id, title:r.title, type:r.type||'Video',
+      platform:r.platform||'Instagram', status:r.status||'Idea', client:r.client||''
+    }));
+    DB.goals = (goals.data||[]).map(r=>({
+      id:r.id, title:r.title, emoji:r.emoji||'🎯',
+      current:r.current||0, target:r.target||100, category:r.category||'General'
+    }));
+    DB.notes = (notes.data||[]).map(r=>({id:r.id, text:r.text, date:r.date||''}));
+    DB.users = (users.data||[]).map(r=>({
+      id:r.id, name:r.name, username:r.username, password:r.password||'',
+      role:r.role||'', email:r.email||'', phone:r.phone||'',
+      avatar:r.avatar||'', isAdmin:!!r.is_admin, permissions:r.permissions||[]
+    }));
+
+    // Settings
+    const s = settingsRows.data&&settingsRows.data[0];
+    if(s){
+      DB.settings.pending = s.pending||28000;
+      DB.settings.theme = s.theme||'dark';
+      DB.settings.lang = s.lang||'en';
+      DB.settings.adminProfile = s.admin_profile||{};
+      DB.meeting = s.meeting||{title:'',link:'',datetime:'',notes:''};
+    }
+
+    // Personal
+    const p = personalRows.data&&personalRows.data[0];
+    if(p){
+      DB.personal = {
+        prayers: p.prayers||{fajr:0,duhr:0,asr:0,maghrib:0,isha:0},
+        quranPages: p.quran_pages||0,
+        verses: p.verses||0,
+        charityAmt: p.charity_amt||0,
+        charityActs: p.charity_acts||0,
+        lastReset: p.last_reset||''
+      };
+    }
+
+    // Chat — rebuild privateChat structure
+    DB.privateChat = {};
+    (chatMsgs.data||[]).forEach(r=>{
+      if(!DB.privateChat[r.chat_key]) DB.privateChat[r.chat_key]=[];
+      DB.privateChat[r.chat_key].push({
+        id:r.id, userId:r.user_id, userName:r.user_name||'',
+        avatar:r.avatar||'', text:r.text, time:r.time||'',
+        ts:r.ts||0, read:!!r.read
+      });
+    });
+
+    _setSyncBadge('ok');
+    return true;
+  }catch(e){
+    console.error('loadFromSupabase failed:', e);
+    _setSyncBadge('error');
+    return false;
+  }
+}
+
+// ─── saveDB: legacy call → now just saves settings/personal (called for theme/lang) ───
+function saveDB(){
+  // Settings changes (theme, lang, pending, adminProfile, meeting) → push to Supabase
+  dbSaveSettings();
+}
+
+function _setSyncBadge(state){
+  const el=document.getElementById('ghSyncBadge');
+  if(!el)return;
+  const map={
+    ok:      {text:'☁️ Synced',     cls:'badge-success'},
+    error:   {text:'⚠️ Sync Error',  cls:'badge-warning'},
+    syncing: {text:'🔄 Syncing…',   cls:'badge-info'}
+  };
+  const s=map[state]||map.ok;
+  el.textContent=s.text;
+  el.className='badge '+s.cls;
+}
+
+async function manualPull(){
+  _setSyncBadge('syncing');
+  await loadFromSupabase();
+  renderAll();
+  toast('✅ Data refreshed from Supabase!');
+}
+
+// ─── SUPABASE REALTIME subscriptions ───
+function _startRealtimeSync(){
+  // Chat messages → instant delivery
+  supa.channel('chat_realtime')
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages'},payload=>{
+      const r=payload.new;
+      const key=r.chat_key;
+      if(!DB.privateChat[key]) DB.privateChat[key]=[];
+      const exists=DB.privateChat[key].find(m=>m.id===r.id);
+      if(!exists){
+        DB.privateChat[key].push({
+          id:r.id, userId:r.user_id, userName:r.user_name||'',
+          avatar:r.avatar||'', text:r.text,
+          time:r.time||'', ts:r.ts||0, read:!!r.read
+        });
+        renderChat();
+        updateChatNavBadge();
+      }
+    })
+    .subscribe();
+
+  // Other tables → refresh every 10s (realtime for clients/tasks/notes)
+  supa.channel('data_realtime')
+    .on('postgres_changes',{event:'*',schema:'public',table:'clients'},()=>{ loadFromSupabase().then(()=>renderAll()); })
+    .on('postgres_changes',{event:'*',schema:'public',table:'tasks'},()=>{ loadFromSupabase().then(()=>renderAll()); })
+    .on('postgres_changes',{event:'*',schema:'public',table:'notes'},()=>{ loadFromSupabase().then(()=>renderAll()); })
+    .subscribe();
+}
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).substr(2,5);}
+
+// ─── INIT ───
+window.addEventListener('load',async ()=>{
+  // Restore session from localStorage (login state only)
+  const savedSession=localStorage.getItem('zequoz_session');
+  if(savedSession){
+    try{
+      const s=JSON.parse(savedSession);
+      DB.session=s;
+    }catch(e){}
+  }
+  // Load all data from Supabase
+  await loadFromSupabase();
+  currentLang=DB.settings.lang||'en';
+  setTimeout(()=>{
+    document.getElementById('loadingScreen').classList.add('hide');
+    setTimeout(()=>{
+      document.getElementById('loadingScreen').style.display='none';
+      if(DB.session.loggedIn && DB.session.currentUser){
+        showApp();
+      } else {
+        showLogin();
+      }
+    },600);
+  },2200);
+});
+
+function showLogin(){
+  const ls=document.getElementById('loginScreen');
+  ls.style.display='flex';
+  applyTheme(DB.settings.theme);
+  applyLoginLang();
+}
+
+function showApp(){
+  document.getElementById('loginScreen').style.display='none';
+  const app=document.getElementById('app');
+  app.style.display='flex';
+  app.classList.add('show');
+  applyTheme(DB.settings.theme);
+  applyLang(currentLang);
+  applyUserPermissions();
+  renderAll();
+  setDashDate();
+  _startRealtimeSync();
+}
+
+function renderSidebarUser(){
+  applyUserPermissions();
+}
+
+function applyUserPermissions(){
+  const cu=DB.session.currentUser;
+  if(!cu)return;
+  // Update sidebar footer
+  const sidebarName=document.getElementById('sidebarUserName');
+  if(sidebarName)sidebarName.textContent=cu.name||cu.username;
+  const sidebarRole=document.getElementById('sidebarUserRole');
+  if(sidebarRole)sidebarRole.textContent=cu.role||'User';
+  const sidebarAv=document.getElementById('sidebarAvatar');
+  if(sidebarAv){
+    if(cu.avatar){sidebarAv.innerHTML='<img src="'+cu.avatar+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';}
+    else{sidebarAv.textContent=cu.name?cu.name.charAt(0).toUpperCase():'?';}
+  }
+  // Update welcome msg
+  const wm=document.getElementById('welcomeMsg');
+  if(wm)wm.innerHTML='👋 Welcome, <span style="color:var(--accent);">'+esc(cu.name)+'</span>';
+  // Update topbar avatar
+  const ua=document.querySelector('.user-avatar');
+  if(ua){
+    if(cu.avatar){ua.innerHTML='<img src="'+cu.avatar+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">';}
+    else{ua.textContent=cu.name?cu.name.charAt(0).toUpperCase():'U';}
+    ua.title=cu.name;
+  }
+  // Show/hide nav items based on permissions
+  const allPages=['dashboard','crm','ads','media','team','sales','content','goals','personal','meetings','chat','admin'];
+  allPages.forEach(page=>{
+    const navItem=document.querySelector('.nav-item[data-page="'+page+'"]');
+    if(!navItem)return;
+    if(page==='admin'){
+      navItem.style.display=cu.isAdmin?'flex':'none';
+    } else {
+      const hasAccess=cu.isAdmin||!cu.permissions||(cu.permissions&&cu.permissions.includes(page));
+      navItem.style.display=hasAccess?'flex':'none';
+    }
+  });
+  // Show adminProfile nav only for Super Admin
+  const apNav=document.getElementById('nav-adminProfile');
+  if(apNav)apNav.style.display=(cu.id==='admin')?'flex':'none';
+  // Update chat badge
+  updateChatNavBadge();
+}
+
+// ─── THEME ───
+function applyTheme(theme){
+  document.documentElement.setAttribute('data-theme',theme);
+  DB.settings.theme=theme;
+  const btn=document.getElementById('themeBtn');
+  if(btn){
+    const span=btn.querySelector('span');
+    if(theme==='dark'){btn.innerHTML='🌙 <span data-i18n="dark">'+t('dark')+'</span>';}
+    else{btn.innerHTML='☀️ <span data-i18n="light">'+t('light')+'</span>';}
+  }
+  dbSaveSettings();
+}
+function toggleTheme(){
+  const cur=DB.settings.theme==='dark'?'light':'dark';
+  applyTheme(cur);
+}
+
+// ─── LANGUAGE ───
+function applyLang(lang){
+  currentLang=lang;
+  DB.settings.lang=lang;
+  document.documentElement.setAttribute('lang',lang);
+  document.documentElement.setAttribute('dir',lang==='ar'?'rtl':'ltr');
+  // Translate all data-i18n elements
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const key=el.getAttribute('data-i18n');
+    el.textContent=t(key);
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>{
+    el.setAttribute('placeholder',t(el.getAttribute('data-i18n-placeholder')));
+  });
+  const ll=document.getElementById('langLabel');
+  if(ll)ll.textContent=lang==='en'?'العربية':'English';
+  dbSaveSettings();
+  renderAll();
+}
+function toggleLang(){
+  applyLang(currentLang==='en'?'ar':'en');
+}
+
+// ─── LOGIN LANG ───
+function applyLoginLang(){
+  document.documentElement.setAttribute('lang',currentLang);
+  document.documentElement.setAttribute('dir',currentLang==='ar'?'rtl':'ltr');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const key=el.getAttribute('data-i18n');
+    el.textContent=t(key);
+  });
+  const sub=document.getElementById('loginSubText');
+  if(sub)sub.textContent=t('loginWelcome');
+  const lblE=document.getElementById('lblEmail');
+  if(lblE)lblE.textContent=t('username');
+  const lblP=document.getElementById('lblPass');
+  if(lblP)lblP.textContent=t('password');
+  const btn=document.getElementById('loginBtn');
+  if(btn)btn.textContent=t('signin');
+  const langBtn=document.getElementById('langBtnLogin');
+  if(langBtn)langBtn.textContent='🌍 '+(currentLang==='en'?'عربي':'English');
+}
+function toggleLangLogin(){
+  currentLang=currentLang==='en'?'ar':'en';
+  DB.settings.lang=currentLang;
+  dbSaveSettings();
+  applyLoginLang();
+}
+
+// ─── LOGIN / LOGOUT ───
+function _saveSession(){
+  localStorage.setItem('zequoz_session', JSON.stringify(DB.session));
+}
+
+function doLogin(){
+  const username=document.getElementById('loginEmail').value.trim();
+  const pass=document.getElementById('loginPass').value.trim();
+  const err=document.getElementById('loginError');
+
+  // Check admin (zequoz / Z4M10@#$)
+  const savedAdmin=DB.settings&&DB.settings.adminProfile;
+  const adminUser=(savedAdmin&&savedAdmin.username)||'zequoz';
+  const adminPass=(savedAdmin&&savedAdmin.password)||'Z4M10@#$';
+
+  if(username===adminUser&&pass===adminPass){
+    err.style.display='none';
+    DB.session.loggedIn=true;
+    DB.session.currentUser={
+      id:'admin',
+      name:(savedAdmin&&savedAdmin.name)||'Admin',
+      username:adminUser,
+      role:'Administrator',
+      isAdmin:true,
+      avatar:(savedAdmin&&savedAdmin.avatar)||'',
+      permissions:['dashboard','crm','ads','media','team','sales','content','goals','personal','meetings','chat','admin']
+    };
+    _saveSession();
+    document.getElementById('loginScreen').classList.add('hide');
+    setTimeout(()=>{
+      document.getElementById('loginScreen').style.display='none';
+      showApp();
+    },500);
+    return;
+  }
+
+  // Check users DB
+  const user=DB.users.find(u=>u.username===username&&u.password===pass);
+  if(user){
+    err.style.display='none';
+    DB.session.loggedIn=true;
+    DB.session.currentUser={id:user.id,name:user.name,username:user.username,role:user.role,isAdmin:!!user.isAdmin,avatar:user.avatar||'',permissions:user.permissions||['dashboard','meetings','chat']};
+    _saveSession();
+    document.getElementById('loginScreen').classList.add('hide');
+    setTimeout(()=>{
+      document.getElementById('loginScreen').style.display='none';
+      showApp();
+    },500);
+    return;
+  }
+
+  err.style.display='block';
+  err.textContent=currentLang==='ar'?'بيانات خاطئة. تحقق من اليوزر والباسورد':'Invalid credentials. Please check your username and password.';
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&document.getElementById('loginScreen')&&document.getElementById('loginScreen').style.display!=='none'){
+    doLogin();
+  }
+});
+function doLogout(){
+  DB.session.loggedIn=false;
+  DB.session.currentUser=null;
+  localStorage.removeItem('zequoz_session');
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('loginScreen').classList.remove('hide');
+  document.getElementById('loginScreen').style.display='flex';
+  setTimeout(()=>showLogin(),100);
+}
+
+// ─── USER PROFILE ───
+let profileAvatarData='';
+
+function openProfileModal(){
+  const cu=DB.session.currentUser;
+  if(!cu)return;
+  profileAvatarData=cu.avatar||'';
+  
+  document.getElementById('p-email').value=cu.email||'';
+  document.getElementById('p-password').value='';
+  document.getElementById('p-name').textContent=cu.name||'—';
+  document.getElementById('p-username').textContent=cu.username||'—';
+  document.getElementById('p-role').textContent=cu.role||'User';
+  
+  // Avatar
+  const initial=cu.name?cu.name.charAt(0).toUpperCase():'?';
+  document.getElementById('profileAvatarInitial').textContent=initial;
+  if(cu.avatar){
+    document.getElementById('profileAvatarImg').src=cu.avatar;
+    document.getElementById('profileAvatarImg').style.display='block';
+    document.getElementById('profileAvatarInitial').style.display='none';
+  } else {
+    document.getElementById('profileAvatarImg').style.display='none';
+    document.getElementById('profileAvatarInitial').style.display='block';
+  }
+  
+  // For admin user, allow them to change avatar from profile modal too
+  if(cu.id==='admin'){
+    // Note: They can use the regular upload button in the modal
+  }
+  
+  openModal('profileModal');
+}
+
+function handleProfilePhoto(input){
+  const file=input.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    profileAvatarData=e.target.result;
+    document.getElementById('profileAvatarImg').src=profileAvatarData;
+    document.getElementById('profileAvatarImg').style.display='block';
+    document.getElementById('profileAvatarInitial').style.display='none';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveProfile(){
+  const cu=DB.session.currentUser;
+  if(!cu)return;
+  
+  const email=document.getElementById('p-email').value.trim();
+  const password=document.getElementById('p-password').value.trim();
+  
+  // Validate email
+  if(email&&!email.includes('@')){
+    toast('Invalid email address','error');
+    return;
+  }
+  
+  // Update current user
+  cu.email=email||cu.email;
+  cu.avatar=profileAvatarData;
+  if(password){cu.password=password;}
+  
+  // Update in users list if not admin
+  if(cu.id!=='admin'){
+    const userIdx=DB.users.findIndex(u=>u.id===cu.id);
+    if(userIdx>=0){
+      DB.users[userIdx].email=cu.email;
+      DB.users[userIdx].avatar=cu.avatar;
+      if(password)DB.users[userIdx].password=cu.password;
+    }
+  }
+  
+  if(cu.id!=='admin'){const u=DB.users.find(x=>x.id===cu.id);if(u)await dbSaveUser(u);}
+  else{await dbSaveSettings();}
+  _saveSession();
+  closeModal('profileModal');
+  renderSidebarUser();
+  toast('Profile updated successfully!');
+}
+
+// ─── ADMIN IMAGE UPLOAD ───
+function handleAdminImageUpload(input){
+  const file=input.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const cu=DB.session.currentUser;
+    if(cu&&cu.id==='admin'){
+      cu.avatar=e.target.result;
+      dbSaveSettings();
+      _saveSession();
+      renderSidebarUser();
+      toast('Profile image updated!');
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+// ─── SIDEBAR ───
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('show');
+}
+
+// ─── NAVIGATION ───
+const pageTitles={
+  dashboard:'dashboard',crm:'crm',ads:'adsManager',media:'mediaPlan',
+  team:'team',sales:'sales',content:'content',goals:'goals',personal:'personal',
+  meetings:'Meetings',chat:'Team Chat',admin:'Admin Panel',adminProfile:'Administrator Profile'
+};
+function navTo(page,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const pg=document.getElementById('page-'+page);
+  if(pg)pg.classList.add('active');
+  if(el)el.classList.add('active');
+  const ptEl=document.getElementById('pageTitle');
+  if(ptEl){
+    const titleKey=pageTitles[page]||page;
+    const translated=t(titleKey);
+    ptEl.textContent=(translated===titleKey&&titleKey.length>2)?titleKey:translated;
+  }
+  closeSidebar();
+  renderPage(page);
+  if(page==='admin')renderAdminUsers();
+}
+function renderPage(page){
+  if(page==='dashboard')renderDashboard();
+  else if(page==='crm')renderCRM();
+  else if(page==='ads')renderAds();
+  else if(page==='media')renderMedia();
+  else if(page==='team')renderTeam();
+  else if(page==='sales')renderSales();
+  else if(page==='content')renderContent();
+  else if(page==='goals')renderGoals();
+  else if(page==='personal')renderPersonal();
+  else if(page==='meetings')renderMeetings();
+  else if(page==='chat'){renderChat();updateChatNavBadge();}
+  else if(page==='admin')renderAdminUsers();
+  else if(page==='adminProfile')renderAdminProfile();
+}
+
+function renderAll(){
+  renderDashboard();
+  renderCRM();
+  renderAds();
+  renderMedia();
+  renderTeam();
+  renderSales();
+  renderContent();
+  renderGoals();
+  renderPersonal();
+  renderMeetings();
+  renderChat();
+  applyLangToNav();
+}
+function applyLangToNav(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    el.textContent=t(el.getAttribute('data-i18n'));
+  });
+}
+
+// ─── DATE ───
+function setDashDate(){
+  const now=new Date();
+  const opts={weekday:'long',year:'numeric',month:'long',day:'numeric'};
+  const dd=document.getElementById('dashDate');
+  if(dd)dd.textContent=now.toLocaleDateString(currentLang==='ar'?'ar-EG':'en-US',opts);
+  const pd=document.getElementById('personalDate');
+  if(pd)pd.textContent=now.toLocaleDateString(currentLang==='ar'?'ar-EG':'en-US',opts);
+}
+
+// ─── MODAL HELPERS ───
+function openModal(id){
+  document.getElementById(id).classList.add('show');
+  document.body.style.overflow='hidden';
+}
+function closeModal(id){
+  document.getElementById(id).classList.remove('show');
+  document.body.style.overflow='';
+  editingId=null;
+}
+document.addEventListener('click',e=>{
+  if(e.target.classList.contains('modal-overlay')){
+    closeModal(e.target.id);
+  }
+});
+
+// ─── TOAST ───
+function toast(msg,type='success'){
+  const tc=document.getElementById('toastContainer');
+  const t=document.createElement('div');
+  t.className='toast '+(type);
+  const icon=type==='success'?'✅':type==='error'?'❌':'⚠️';
+  t.innerHTML=icon+' '+msg;
+  tc.appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transform='translateX(30px)';setTimeout(()=>t.remove(),300);},3000);
+}
+
+// ─── CONFIRM ───
+function showConfirm(msg,cb){
+  document.getElementById('confirmMsg').textContent=msg;
+  const btn=document.getElementById('confirmOkBtn');
+  btn.onclick=()=>{closeModal('confirmModal');cb();};
+  openModal('confirmModal');
+}
+
+// ─── CONFETTI ───
+function celebrate(){
+  const colors=['#FFD700','#FFA500','#ff4444','#22c55e','#3b82f6','#a855f7'];
+  for(let i=0;i<60;i++){
+    setTimeout(()=>{
+      const c=document.createElement('div');
+      c.className='confetti-piece';
+      c.style.left=Math.random()*100+'vw';
+      c.style.background=colors[Math.floor(Math.random()*colors.length)];
+      c.style.animationDuration=(2+Math.random()*2)+'s';
+      c.style.animationDelay=(Math.random()*0.5)+'s';
+      c.style.borderRadius=Math.random()>0.5?'50%':'2px';
+      document.body.appendChild(c);
+      setTimeout(()=>c.remove(),4000);
+    },i*30);
+  }
+}
+
+// ════════════════════════════════════════════════════════
+//  DASHBOARD
+// ════════════════════════════════════════════════════════
+function renderDashboard(){
+  setDashDate();
+  // Stats
+  const totalClients=DB.clients.length;
+  const activeClients=DB.clients.filter(c=>c.status==='Active').length;
+  const totalRevenue=DB.clients.reduce((s,c)=>s+(parseFloat(c.revenue)||0),0);
+  const totalProfit=DB.clients.reduce((s,c)=>s+(parseFloat(c.profit)||0),0);
+  const moneyOut=DB.clients.reduce((s,c)=>s+(parseFloat(c.outside)||0),0);
+  const teamCount=DB.team.length;
+  const leadsCount=DB.leads.length;
+
+  const cu=DB.session.currentUser;
+  const isAdmin=cu&&cu.isAdmin;
+  function statVal(key,val){
+    if(isAdmin) return val;
+    const perms=cu&&cu.permissions||[];
+    return perms.includes(key)?val:'••••••';
+  }
+  setText('st-clients',statVal('stat_clients',totalClients));
+  setText('st-active',statVal('stat_active',activeClients));
+  setText('st-revenue',statVal('stat_revenue','$'+numFmt(totalRevenue)));
+  setText('st-profit',statVal('stat_profit','$'+numFmt(totalProfit)));
+  setText('st-pending',statVal('stat_pending','$'+numFmt(DB.settings.pending)));
+  setText('st-outside',statVal('stat_outside','$'+numFmt(moneyOut)));
+  setText('st-team',statVal('stat_team',teamCount));
+  setText('st-leads',statVal('stat_leads',leadsCount));
+
+  // Machine mode — top 3 tasks
+  const topTasks=DB.tasks.filter(tk=>tk.status!=='Done').slice(0,3);
+  const mt=document.getElementById('machineTasks');
+  if(mt){
+    if(topTasks.length===0){mt.innerHTML='<div style="color:var(--text2);font-size:0.85rem;">'+t('noTasks')+'</div>';return;}
+    mt.innerHTML=topTasks.map((tk,i)=>`
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);">
+        <div style="width:24px;height:24px;border-radius:50%;background:var(--accent);color:#000;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:800;flex-shrink:0;">${i+1}</div>
+        <div style="flex:1;">
+          <div style="font-size:0.88rem;font-weight:600;">${esc(tk.task)}</div>
+          <div style="font-size:0.75rem;color:var(--text2);">${esc(tk.assignedTo)} · ${priorityBadge(tk.priority)}</div>
+        </div>
+        <div>${statusBadge(tk.status)}</div>
+      </div>
+    `).join('');
+  }
+
+  // Daily notes
+  renderDashNotes();
+
+  // Recent clients
+  const rc=document.getElementById('recentClients');
+  if(rc){
+    const recent=DB.clients.slice(-5).reverse();
+    if(recent.length===0){rc.innerHTML='<div style="color:var(--text2);font-size:0.85rem;">'+t('noClients')+'</div>';return;}
+    rc.innerHTML=`<div style="overflow-x:auto;"><table style="width:100%;">
+      <thead><tr>
+        <th>${t('name')}</th><th>${t('industry')}</th><th>${t('status')}</th>
+        <th>${t('revenue')}</th><th>${t('profit')}</th>
+      </tr></thead>
+      <tbody>${recent.map(c=>`
+        <tr onclick="openClientDetail('${c.id}')" style="cursor:pointer;">
+          <td><b>${esc(c.name)}</b></td>
+          <td>${esc(c.industry)}</td>
+          <td>${statusBadge(c.status)}</td>
+          <td style="color:var(--accent);">$${numFmt(c.revenue||0)}</td>
+          <td style="color:var(--success);">$${numFmt(c.profit||0)}</td>
+        </tr>
+      `).join('')}</tbody>
+    </table></div>`;
+  }
+}
+
+function renderDashNotes(){
+  const dn=document.getElementById('dashNotes');
+  if(!dn)return;
+  if(DB.notes.length===0){dn.innerHTML='<div style="color:var(--text2);font-size:0.85rem;">'+t('noNotes')+'</div>';return;}
+  dn.innerHTML=DB.notes.slice(-5).reverse().map(n=>`
+    <div class="note-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div class="note-date">${n.date}</div>
+        <button class="btn btn-icon btn-ghost btn-sm" style="color:var(--danger);" onclick="deleteNote('${n.id}')">✕</button>
+      </div>
+      <div class="note-text">${esc(n.text)}</div>
+    </div>
+  `).join('');
+}
+
+function addDashNote(){openModal('noteModal');}
+async function saveDashNote(){
+  const text=document.getElementById('nt-text').value.trim();
+  if(!text)return;
+  const n={id:uid(),text,date:new Date().toLocaleDateString()};
+  DB.notes.push(n);
+  await dbSaveNote(n);
+  document.getElementById('nt-text').value='';
+  closeModal('noteModal');
+  renderDashNotes();
+  toast(currentLang==='ar'?'تم إضافة الملاحظة':'Note added!');
+}
+function deleteNote(id){
+  showConfirm(t('confirmDel'),async()=>{
+    DB.notes=DB.notes.filter(n=>n.id!==id);
+    await dbDeleteNote(id);
+    renderDashboard();
+    toast(currentLang==='ar'?'تم الحذف':'Deleted!','error');
+  });
+}
+
+function editPending(){
+  document.getElementById('pm-val').value=DB.settings.pending;
+  openModal('pendingModal');
+}
+async function savePending(){
+  const v=parseFloat(document.getElementById('pm-val').value)||0;
+  DB.settings.pending=v;
+  await dbSaveSettings();
+  closeModal('pendingModal');
+  renderDashboard();
+  toast(currentLang==='ar'?'تم التحديث':'Updated!');
+}
+
+// ════════════════════════════════════════════════════════
+//  CRM
+// ════════════════════════════════════════════════════════
+function filterCRM(f,el){
+  crmFilter=f;
+  document.querySelectorAll('#crmTabs .tab-btn').forEach(b=>b.classList.remove('active'));
+  if(el)el.classList.add('active');
+  renderCRM();
+}
+
+function renderCRM(){
+  const search=(document.getElementById('crmSearch')||{value:''}).value.toLowerCase();
+  let clients=DB.clients.filter(c=>{
+    const matchFilter=crmFilter==='all'||c.status===crmFilter;
+    const matchSearch=!search||c.name.toLowerCase().includes(search)||c.industry.toLowerCase().includes(search)||c.phone.includes(search);
+    return matchFilter&&matchSearch;
+  });
+  const grid=document.getElementById('crmGrid');
+  if(!grid)return;
+  if(clients.length===0){grid.innerHTML='<div style="color:var(--text2);grid-column:1/-1;">'+t('noClients')+'</div>';return;}
+  grid.innerHTML=clients.map(c=>`
+    <div class="client-card" onclick="openClientDetail('${c.id}')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+        <div>
+          <div class="client-name">${esc(c.name)}</div>
+          <div style="font-size:0.78rem;color:var(--text2);">${esc(c.industry)}</div>
+        </div>
+        ${statusBadge(c.status)}
+      </div>
+      <div class="client-info">
+        <span>📞 ${esc(c.phone)}</span>
+        <span>⭐ ${c.score||0}/10</span>
+      </div>
+      <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;font-size:0.82rem;">
+        <div>
+          <div style="color:var(--text2);">${t('revenue')}</div>
+          <div style="color:var(--accent);font-weight:700;">$${numFmt(c.revenue||0)}</div>
+        </div>
+        <div>
+          <div style="color:var(--text2);">${t('profit')}</div>
+          <div style="color:var(--success);font-weight:700;">$${numFmt(c.profit||0)}</div>
+        </div>
+        <div>
+          <div style="color:var(--text2);">${t('moneyOutside')}</div>
+          <div style="color:var(--danger);font-weight:700;">$${numFmt(c.outside||0)}</div>
+        </div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:6px;justify-content:flex-end;">
+        <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();editClient('${c.id}')">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deleteClient('${c.id}')">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openClientModal(id){
+  editingId=id||null;
+  const modal=document.getElementById('clientModal');
+  const title=document.getElementById('clientModalTitle');
+  if(id){
+    const c=DB.clients.find(x=>x.id===id);
+    if(!c)return;
+    title.textContent=t('edit')+' — '+c.name;
+    document.getElementById('c-name').value=c.name||'';
+    document.getElementById('c-phone').value=c.phone||'';
+    document.getElementById('c-industry').value=c.industry||'';
+    document.getElementById('c-status').value=c.status||'Active';
+    document.getElementById('c-score').value=c.score||'';
+    document.getElementById('c-budget').value=c.budget||'';
+    document.getElementById('c-revenue').value=c.revenue||'';
+    document.getElementById('c-profit').value=c.profit||'';
+    document.getElementById('c-outside').value=c.outside||'';
+    document.getElementById('c-email').value=c.email||'';
+    document.getElementById('c-notes').value=c.notes||'';
+  } else {
+    title.textContent=t('addClient');
+    ['c-name','c-phone','c-industry','c-score','c-budget','c-revenue','c-profit','c-outside','c-email','c-notes'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('c-status').value='Active';
+  }
+  openModal('clientModal');
+}
+
+function autoCalcProfit(){
+  const rev=parseFloat(document.getElementById('c-revenue').value)||0;
+  document.getElementById('c-profit').value=Math.round(rev*0.33);
+}
+
+async function saveClient(){
+  const name=document.getElementById('c-name').value.trim();
+  if(!name){toast(currentLang==='ar'?'الاسم مطلوب':'Name is required!','error');return;}
+  const revenue=parseFloat(document.getElementById('c-revenue').value)||0;
+  const profit=parseFloat(document.getElementById('c-profit').value)||Math.round(revenue*0.33);
+  const obj={
+    id:editingId||uid(),
+    name,
+    phone:document.getElementById('c-phone').value.trim(),
+    industry:document.getElementById('c-industry').value.trim(),
+    status:document.getElementById('c-status').value,
+    score:document.getElementById('c-score').value,
+    budget:parseFloat(document.getElementById('c-budget').value)||0,
+    revenue,profit,
+    outside:parseFloat(document.getElementById('c-outside').value)||0,
+    email:document.getElementById('c-email').value.trim(),
+    notes:document.getElementById('c-notes').value.trim(),
+    createdAt:editingId?(DB.clients.find(x=>x.id===editingId)||{}).createdAt:new Date().toISOString()
+  };
+  if(editingId){DB.clients=DB.clients.map(c=>c.id===editingId?obj:c);}
+  else{DB.clients.push(obj);}
+  await dbSaveClient(obj);
+  closeModal('clientModal');
+  renderCRM();renderDashboard();
+  toast(currentLang==='ar'?'تم الحفظ':'Saved!');
+}
+
+function editClient(id){closeModal('clientDetailModal');openClientModal(id);}
+async function deleteClient(id){
+  showConfirm(t('confirmDel'),async()=>{
+    DB.clients=DB.clients.filter(c=>c.id!==id);
+    await dbDeleteClient(id);
+    renderCRM();renderDashboard();
+    closeModal('clientDetailModal');
+    toast(currentLang==='ar'?'تم الحذف':'Deleted!','error');
+  });
+}
+
+function openClientDetail(id){
+  const c=DB.clients.find(x=>x.id===id);
+  if(!c)return;
+  currentClientId=id;
+  document.getElementById('cdName').textContent=c.name;
+  const body=document.getElementById('clientDetailBody');
+  body.innerHTML=`
+    <div class="grid-2" style="gap:12px;margin-bottom:16px;">
+      <div class="stat-card" style="padding:14px;">
+        <div class="stat-label">${t('status')}</div>
+        <div style="margin-top:6px;">${statusBadge(c.status)}</div>
+      </div>
+      <div class="stat-card" style="padding:14px;">
+        <div class="stat-label">${t('leadScore')}</div>
+        <div class="stat-value" style="font-size:1.2rem;">${c.score||0}/10</div>
+      </div>
+      <div class="stat-card" style="padding:14px;">
+        <div class="stat-label">${t('revenue')}</div>
+        <div class="stat-value" style="font-size:1.2rem;">$${numFmt(c.revenue||0)}</div>
+      </div>
+      <div class="stat-card" style="padding:14px;">
+        <div class="stat-label">${t('profit')}</div>
+        <div class="stat-value" style="font-size:1.2rem;color:var(--success);">$${numFmt(c.profit||0)}</div>
+      </div>
+    </div>
+    <div style="font-size:0.85rem;color:var(--text2);margin-bottom:6px;">${t('phone')}: <b style="color:var(--text);">${esc(c.phone)}</b></div>
+    <div style="font-size:0.85rem;color:var(--text2);margin-bottom:6px;">${t('industry')}: <b style="color:var(--text);">${esc(c.industry)}</b></div>
+    <div style="font-size:0.85rem;color:var(--text2);margin-bottom:6px;">${t('email')}: <b style="color:var(--text);">${esc(c.email||'—')}</b></div>
+    <div style="font-size:0.85rem;color:var(--text2);margin-bottom:6px;">${t('adBudget')}: <b style="color:var(--accent);">$${numFmt(c.budget||0)}</b></div>
+    <div style="font-size:0.85rem;color:var(--text2);margin-bottom:14px;">${t('moneyOutside')}: <b style="color:var(--danger);">$${numFmt(c.outside||0)}</b></div>
+    ${c.notes?`<div class="note-card"><div class="note-text">${esc(c.notes)}</div></div>`:''}
+  `;
+  openModal('clientDetailModal');
+}
+function editClientFromDetail(){closeModal('clientDetailModal');openClientModal(currentClientId);}
+function deleteClientFromDetail(){deleteClient(currentClientId);}
+
+// ════════════════════════════════════════════════════════
+//  ADS MANAGER
+// ════════════════════════════════════════════════════════
+function renderAds(){
+  const grid=document.getElementById('adsGrid');
+  if(!grid)return;
+  if(DB.ads.length===0){grid.innerHTML='<div style="color:var(--text2);grid-column:1/-1;">'+t('noAds')+'</div>';return;}
+  grid.innerHTML=DB.ads.map(a=>`
+    <div class="ad-card ${a.winner=='1'?'winner':''}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+        <div>
+          <div style="font-size:0.95rem;font-weight:700;">${esc(a.name)}</div>
+          <div style="font-size:0.78rem;color:var(--text2);">${esc(a.client)} · ${esc(a.platform)}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+          ${a.winner=='1'?'<span class="winner-badge">⭐ '+t('winner')+'</span>':''}
+          ${statusBadge(a.status)}
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;text-align:center;">
+        <div style="background:var(--bg2);border-radius:8px;padding:8px;">
+          <div style="font-size:0.7rem;color:var(--text2);">${t('budget')}</div>
+          <div style="font-weight:700;color:var(--accent);">$${numFmt(a.budget||0)}</div>
+        </div>
+        <div style="background:var(--bg2);border-radius:8px;padding:8px;">
+          <div style="font-size:0.7rem;color:var(--text2);">${t('videos')}</div>
+          <div style="font-weight:700;">${a.videos||0}</div>
+        </div>
+        <div style="background:var(--bg2);border-radius:8px;padding:8px;">
+          <div style="font-size:0.7rem;color:var(--text2);">${t('designs')}</div>
+          <div style="font-weight:700;">${a.designs||0}</div>
+        </div>
+      </div>
+      ${a.notes?`<div style="font-size:0.78rem;color:var(--text2);margin-bottom:10px;">${esc(a.notes)}</div>`:''}
+      <div style="display:flex;gap:6px;justify-content:flex-end;">
+        <button class="btn btn-ghost btn-sm" onclick="toggleAdWinner('${a.id}')">${a.winner=='1'?'★ '+t('winner'):'☆ '+t('winner')}</button>
+        <button class="btn btn-ghost btn-sm" onclick="openAdModal('${a.id}')">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteAd('${a.id}')">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openAdModal(id){
+  editingId=id||null;
+  if(id){
+    const a=DB.ads.find(x=>x.id===id);
+    if(!a)return;
+    document.getElementById('adModalTitle').textContent=t('edit')+' — '+a.name;
+    document.getElementById('ad-name').value=a.name||'';
+    document.getElementById('ad-client').value=a.client||'';
+    document.getElementById('ad-platform').value=a.platform||'Facebook';
+    document.getElementById('ad-budget').value=a.budget||'';
+    document.getElementById('ad-videos').value=a.videos||'';
+    document.getElementById('ad-designs').value=a.designs||'';
+    document.getElementById('ad-status').value=a.status||'Running';
+    document.getElementById('ad-winner').value=a.winner||'0';
+    document.getElementById('ad-notes').value=a.notes||'';
+  } else {
+    document.getElementById('adModalTitle').textContent=t('addAdSet');
+    ['ad-name','ad-client','ad-budget','ad-videos','ad-designs','ad-notes'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('ad-platform').value='Facebook';
+    document.getElementById('ad-status').value='Running';
+    document.getElementById('ad-winner').value='0';
+  }
+  openModal('adModal');
+}
+
+async function saveAd(){
+  const name=document.getElementById('ad-name').value.trim();
+  if(!name){toast(t('name')+' required','error');return;}
+  const obj={
+    id:editingId||uid(),
+    name,client:document.getElementById('ad-client').value.trim(),
+    platform:document.getElementById('ad-platform').value,
+    budget:parseFloat(document.getElementById('ad-budget').value)||0,
+    videos:parseInt(document.getElementById('ad-videos').value)||0,
+    designs:parseInt(document.getElementById('ad-designs').value)||0,
+    status:document.getElementById('ad-status').value,
+    winner:document.getElementById('ad-winner').value,
+    notes:document.getElementById('ad-notes').value.trim()
+  };
+  if(editingId){DB.ads=DB.ads.map(a=>a.id===editingId?obj:a);}
+  else{DB.ads.push(obj);}
+  await dbSaveAd(obj);closeModal('adModal');renderAds();
+  toast(currentLang==='ar'?'تم الحفظ':'Saved!');
+}
+
+async function toggleAdWinner(id){
+  const updated=DB.ads.map(a=>a.id===id?{...a,winner:a.winner=='1'?'0':'1'}:a);
+  DB.ads=updated;
+  const ad=DB.ads.find(a=>a.id===id);
+  if(ad)await dbSaveAd(ad);
+  renderAds();
+}
+function deleteAd(id){
+  showConfirm(t('confirmDel'),async()=>{
+    DB.ads=DB.ads.filter(a=>a.id!==id);
+    await dbDeleteAd(id);
+    renderAds();
+    toast(currentLang==='ar'?'تم الحذف':'Deleted!','error');
+  });
+}
+
+// ════════════════════════════════════════════════════════
+//  MEDIA PLAN
+// ════════════════════════════════════════════════════════
+function renderMedia(){
+  const tbody=document.getElementById('mediaBody');
+  if(!tbody)return;
+  tbody.innerHTML=DB.media.map(d=>`
+    <tr>
+      <td class="media-day">${t('day')} ${d.day}</td>
+      <td>
+        <select class="form-group-sm" style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:4px 8px;color:var(--text);font-size:0.82rem;" onchange="updateMedia(${d.day},'platform',this.value)">
+          ${['Facebook','Instagram','TikTok','Google','YouTube','Snapchat'].map(p=>`<option ${d.platform===p?'selected':''}>${p}</option>`).join('')}
+        </select>
+      </td>
+      <td><input type="number" value="${d.budget||0}" style="width:90px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:4px 8px;color:var(--text);font-size:0.82rem;" onchange="updateMedia(${d.day},'budget',this.value)" oninput="updateMedia(${d.day},'budget',this.value)"></td>
+      <td><input type="text" value="${esc(d.content||'')}" placeholder="${t('content')}..." style="min-width:140px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:4px 8px;color:var(--text);font-size:0.82rem;" onchange="updateMedia(${d.day},'content',this.value)"></td>
+      <td><input type="text" value="${esc(d.objective||'')}" placeholder="${t('objective')}..." style="min-width:120px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:4px 8px;color:var(--text);font-size:0.82rem;" onchange="updateMedia(${d.day},'objective',this.value)"></td>
+    </tr>
+  `).join('');
+  calcMediaTotal();
+}
+
+async function updateMedia(day,field,val){
+  const idx=DB.media.findIndex(d=>d.day===day);
+  if(idx>=0){
+    DB.media[idx][field]=field==='budget'?(parseFloat(val)||0):val;
+    await dbSaveMedia(DB.media[idx]);
+  }
+  calcMediaTotal();
+}
+
+function calcMediaTotal(){
+  const total=DB.media.reduce((s,d)=>s+(parseFloat(d.budget)||0),0);
+  const el=document.getElementById('mediaTotalBudget');
+  if(el)el.textContent='$'+numFmt(total);
+}
+
+// ════════════════════════════════════════════════════════
+//  TEAM
+// ════════════════════════════════════════════════════════
+function renderTeam(){
+  const grid=document.getElementById('teamGrid');
+  if(!grid)return;
+  if(DB.team.length===0){grid.innerHTML='<div style="color:var(--text2);">'+t('noTeam')+'</div>';return;}
+  grid.innerHTML=DB.team.map(m=>`
+    <div class="team-card">
+      <div class="team-avatar">${(m.name||'?')[0].toUpperCase()}</div>
+      <div class="team-info">
+        <div class="team-name">${esc(m.name)}</div>
+        <div class="team-role">${esc(m.role)}</div>
+        <div style="margin-top:6px;">${statusBadge(m.status)}</div>
+        <div style="font-size:0.75rem;color:var(--text2);margin-top:4px;">${esc(m.email||'')} ${m.phone?'· '+esc(m.phone):''}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="deleteTeamMember('${m.id}')">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+  // Tasks
+  renderTasks();
+}
+
+function openTeamModal(){editingId=null;['tm-name','tm-role','tm-email','tm-phone'].forEach(id=>document.getElementById(id).value='');openModal('teamModal');}
+async function saveTeamMember(){
+  const name=document.getElementById('tm-name').value.trim();
+  if(!name){toast(t('name')+' required','error');return;}
+  const m={id:uid(),name,role:document.getElementById('tm-role').value.trim(),email:document.getElementById('tm-email').value.trim(),phone:document.getElementById('tm-phone').value.trim(),status:document.getElementById('tm-status').value};
+  DB.team.push(m);
+  await dbSaveTeam(m);
+  closeModal('teamModal');renderTeam();renderDashboard();
+  toast(currentLang==='ar'?'تم الإضافة':'Added!');
+}
+function deleteTeamMember(id){
+  showConfirm(t('confirmDel'),async()=>{
+    DB.team=DB.team.filter(m=>m.id!==id);
+    await dbDeleteTeam(id);
+    renderTeam();renderDashboard();
+    toast(currentLang==='ar'?'تم الحذف':'Deleted!','error');
+  });
+}
+
+function renderTasks(){
+  const tbody=document.getElementById('tasksBody');
+  if(!tbody)return;
+  if(DB.tasks.length===0){tbody.innerHTML='<tr><td colspan="5" style="text-align:center;color:var(--text2);padding:20px;">'+t('noTasks')+'</td></tr>';return;}
+  tbody.innerHTML=DB.tasks.map(tk=>`
+    <tr>
+      <td>${esc(tk.task)}</td>
+      <td>${esc(tk.assignedTo)}</td>
+      <td>${statusBadge(tk.status)}</td>
+      <td>${priorityBadge(tk.priority)}</td>
+      <td>
+        <div style="display:flex;gap:4px;">
+          <select style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:3px 6px;color:var(--text);font-size:0.78rem;" onchange="updateTaskStatus('${tk.id}',this.value)">
+            ${['To Do','In Progress','Done'].map(s=>`<option ${tk.status===s?'selected':''}>${s}</option>`).join('')}
+          </select>
+          <button class="btn btn-danger btn-sm btn-icon" onclick="deleteTask('${tk.id}')">🗑️</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openTaskModal(){
+  const sel=document.getElementById('tk-assign');
+  sel.innerHTML=DB.team.map(m=>`<option>${esc(m.name)}</option>`).join('')||'<option>—</option>';
+  document.getElementById('tk-task').value='';
+  openModal('taskModal');
+}
+async function saveTask(){
+  const task=document.getElementById('tk-task').value.trim();
+  if(!task){toast(t('task')+' required','error');return;}
+  const tk={id:uid(),task,assignedTo:document.getElementById('tk-assign').value,priority:document.getElementById('tk-priority').value,status:document.getElementById('tk-status').value};
+  DB.tasks.push(tk);
+  await dbSaveTask(tk);
+  closeModal('taskModal');renderTasks();renderDashboard();
+  toast(currentLang==='ar'?'تم الإضافة':'Added!');
+}
+async function updateTaskStatus(id,status){
+  DB.tasks=DB.tasks.map(tk=>tk.id===id?{...tk,status}:tk);
+  const tk=DB.tasks.find(tk=>tk.id===id);
+  if(tk)await dbSaveTask(tk);
+  renderDashboard();
+}
+function deleteTask(id){
+  showConfirm(t('confirmDel'),async()=>{
+    DB.tasks=DB.tasks.filter(tk=>tk.id!==id);
+    await dbDeleteTask(id);
+    renderTasks();renderDashboard();
+    toast(currentLang==='ar'?'تم الحذف':'Deleted!','error');
+  });
+}
+
+// ════════════════════════════════════════════════════════
+//  SALES
+// ════════════════════════════════════════════════════════
+const leadStages=['New','Contacted','Qualified','Proposal','Closed Won','Closed Lost'];
+function renderSales(){
+  const kanban=document.getElementById('salesKanban');
+  if(!kanban)return;
+  const stageColors={New:'info',Contacted:'warning',Qualified:'info',Proposal:'warning','Closed Won':'success','Closed Lost':'danger'};
+  kanban.style.gridTemplateColumns='repeat(auto-fill,minmax(260px,1fr))';
+  kanban.innerHTML=leadStages.map(stage=>{
+    const items=DB.leads.filter(l=>l.status===stage);
+    return `
+      <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <div style="font-weight:700;font-size:0.88rem;">${stage}</div>
+          <span class="badge badge-${stageColors[stage]||'gray'}">${items.length}</span>
+        </div>
+        ${items.length===0?`<div style="color:var(--text2);font-size:0.8rem;text-align:center;padding:16px 0;">${t('noLeads')}</div>`:
+        items.map(l=>`
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;">
+            <div style="font-weight:600;font-size:0.88rem;margin-bottom:4px;">${esc(l.name)}</div>
+            <div style="font-size:0.75rem;color:var(--text2);">📞 ${esc(l.phone)} · 📣 ${esc(l.source)}</div>
+            ${l.notes?`<div style="font-size:0.75rem;color:var(--text2);margin-top:4px;">${esc(l.notes)}</div>`:''}
+            <div style="display:flex;gap:4px;margin-top:8px;flex-wrap:wrap;">
+              ${leadStages.filter(s=>s!==stage).map(s=>`<button class="btn btn-ghost" style="padding:2px 8px;font-size:0.7rem;border-radius:6px;" onclick="moveLead('${l.id}','${s}')">${s}</button>`).join('')}
+              <button class="btn btn-danger" style="padding:2px 8px;font-size:0.7rem;border-radius:6px;" onclick="deleteLead('${l.id}')">🗑️</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }).join('');
+}
+
+function openLeadModal(){['ld-name','ld-phone','ld-notes'].forEach(id=>document.getElementById(id).value='');openModal('leadModal');}
+async function saveLead(){
+  const name=document.getElementById('ld-name').value.trim();
+  if(!name){toast(t('name')+' required','error');return;}
+  const l={id:uid(),name,phone:document.getElementById('ld-phone').value.trim(),source:document.getElementById('ld-source').value,status:document.getElementById('ld-status').value,notes:document.getElementById('ld-notes').value.trim()};
+  DB.leads.push(l);
+  await dbSaveLead(l);
+  closeModal('leadModal');renderSales();renderDashboard();
+  toast(currentLang==='ar'?'تم الإضافة':'Added!');
+}
+async function moveLead(id,status){
+  DB.leads=DB.leads.map(l=>l.id===id?{...l,status}:l);
+  const l=DB.leads.find(l=>l.id===id);
+  if(l)await dbSaveLead(l);
+  renderSales();
+  if(status==='Closed Won'){celebrate();toast(currentLang==='ar'?'🎉 تهانينا! صفقة مُغلقة!':'🎉 Deal Closed!');}
+}
+function deleteLead(id){
+  showConfirm(t('confirmDel'),async()=>{
+    DB.leads=DB.leads.filter(l=>l.id!==id);
+    await dbDeleteLead(id);
+    renderSales();renderDashboard();
+    toast(currentLang==='ar'?'تم الحذف':'Deleted!','error');
+  });
+}
+
+// ════════════════════════════════════════════════════════
+//  CONTENT
+// ════════════════════════════════════════════════════════
+function renderContent(){
+  const tbody=document.getElementById('contentBody');
+  if(!tbody)return;
+  if(DB.content.length===0){tbody.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--text2);padding:20px;">'+t('noContent')+'</td></tr>';return;}
+  tbody.innerHTML=DB.content.map(c=>`
+    <tr>
+      <td><b>${esc(c.title)}</b></td>
+      <td>${contentTypeBadge(c.type)}</td>
+      <td>${esc(c.platform)}</td>
+      <td>${statusBadge(c.status)}</td>
+      <td>${esc(c.client||'—')}</td>
+      <td>
+        <div style="display:flex;gap:4px;">
+          <select style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:3px 6px;color:var(--text);font-size:0.78rem;" onchange="updateContentStatus('${c.id}',this.value)">
+            ${['Idea','In Progress','Review','Published'].map(s=>`<option ${c.status===s?'selected':''}>${s}</option>`).join('')}
+          </select>
+          <button class="btn btn-danger btn-sm btn-icon" onclick="deleteContent('${c.id}')">🗑️</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openContentModal(){['ct-title','ct-client'].forEach(id=>document.getElementById(id).value='');openModal('contentModal');}
+async function saveContent(){
+  const title=document.getElementById('ct-title').value.trim();
+  if(!title){toast(t('title')+' required','error');return;}
+  const c={id:uid(),title,type:document.getElementById('ct-type').value,platform:document.getElementById('ct-platform').value,status:document.getElementById('ct-status').value,client:document.getElementById('ct-client').value.trim()};
+  DB.content.push(c);
+  await dbSaveContent(c);
+  closeModal('contentModal');renderContent();
+  toast(currentLang==='ar'?'تم الإضافة':'Added!');
+}
+async function updateContentStatus(id,status){
+  DB.content=DB.content.map(c=>c.id===id?{...c,status}:c);
+  const c=DB.content.find(c=>c.id===id);
+  if(c)await dbSaveContent(c);
+}
+function deleteContent(id){
+  showConfirm(t('confirmDel'),async()=>{
+    DB.content=DB.content.filter(c=>c.id!==id);
+    await dbDeleteContent(id);
+    renderContent();
+    toast(currentLang==='ar'?'تم الحذف':'Deleted!','error');
+  });
+}
+
+// ════════════════════════════════════════════════════════
+//  GOALS
+// ════════════════════════════════════════════════════════
+function renderGoals(){
+  const grid=document.getElementById('goalsGrid');
+  if(!grid)return;
+  if(DB.goals.length===0){grid.innerHTML='<div style="color:var(--text2);">'+t('noClients')+'</div>';return;}
+  grid.innerHTML=DB.goals.map(g=>{
+    const pct=Math.min(100,Math.round((g.current/g.target)*100));
+    const done=pct>=100;
+    return `
+      <div class="goal-card ${done?'':''}">
+        ${done?`<div style="position:absolute;top:10px;right:14px;font-size:1.2rem;">🎉</div>`:''}
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div style="font-size:1.6rem;">${g.emoji||'🎯'}</div>
+          <div style="display:flex;gap:4px;">
+            <button class="btn btn-ghost btn-icon btn-sm" onclick="openEditGoal('${g.id}')">✏️</button>
+            <button class="btn btn-danger btn-icon btn-sm" onclick="deleteGoal('${g.id}')">🗑️</button>
+          </div>
+        </div>
+        <div class="goal-title">${esc(g.title)}</div>
+        <div class="goal-meta">${g.category}</div>
+        <div class="goal-numbers">
+          <div class="goal-current">${numFmt(g.current)}</div>
+          <div class="goal-target">/ ${numFmt(g.target)}</div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${done?'var(--success)':''}"></div></div>
+        <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:0.78rem;color:var(--text2);">
+          <span>${pct}%</span>
+          <span>${done?'✅ '+t('completed'):'🎯 '+t('target')+': '+numFmt(g.target)}</span>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:10px;">
+          <button class="btn btn-ghost btn-sm" onclick="adjustGoal('${g.id}',-1)">−</button>
+          <button class="btn btn-primary btn-sm" onclick="adjustGoal('${g.id}',1)">+</button>
+          <input type="number" placeholder="${t('current')}" style="flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:4px 8px;color:var(--text);font-size:0.82rem;" onchange="setGoalCurrent('${g.id}',this.value)">
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openGoalModal(){
+  editingId=null;
+  ['gl-title','gl-current','gl-target','gl-emoji'].forEach(id=>document.getElementById(id).value='');
+  openModal('goalModal');
+}
+function openEditGoal(id){
+  editingId=id;
+  const g=DB.goals.find(x=>x.id===id);
+  if(!g)return;
+  document.getElementById('gl-title').value=g.title||'';
+  document.getElementById('gl-current').value=g.current||0;
+  document.getElementById('gl-target').value=g.target||0;
+  document.getElementById('gl-cat').value=g.category||'Clients';
+  document.getElementById('gl-emoji').value=g.emoji||'';
+  openModal('goalModal');
+}
+async function saveGoal(){
+  const title=document.getElementById('gl-title').value.trim();
+  if(!title){toast(t('goalTitle')+' required','error');return;}
+  const obj={id:editingId||uid(),title,current:parseFloat(document.getElementById('gl-current').value)||0,target:parseFloat(document.getElementById('gl-target').value)||10,category:document.getElementById('gl-cat').value,emoji:document.getElementById('gl-emoji').value||'🎯'};
+  if(editingId){DB.goals=DB.goals.map(g=>g.id===editingId?obj:g);}
+  else{DB.goals.push(obj);}
+  await dbSaveGoal(obj);closeModal('goalModal');renderGoals();
+  toast(currentLang==='ar'?'تم الحفظ':'Saved!');
+}
+async function adjustGoal(id,delta){
+  DB.goals=DB.goals.map(g=>{
+    if(g.id===id){
+      const newVal=Math.max(0,g.current+delta);
+      if(newVal>=g.target&&g.current<g.target)celebrate();
+      return{...g,current:newVal};
+    }
+    return g;
+  });
+  const g2=DB.goals.find(g=>g.id===id);
+  if(g2)await dbSaveGoal(g2);
+  renderGoals();
+}
+async function setGoalCurrent(id,val){
+  DB.goals=DB.goals.map(g=>{
+    if(g.id===id){
+      const newVal=Math.max(0,parseFloat(val)||0);
+      if(newVal>=g.target&&g.current<g.target)celebrate();
+      return{...g,current:newVal};
+    }
+    return g;
+  });
+  const g3=DB.goals.find(g=>g.id===id);
+  if(g3)await dbSaveGoal(g3);
+  renderGoals();
+}
+function deleteGoal(id){
+  showConfirm(t('confirmDel'),async()=>{
+    DB.goals=DB.goals.filter(g=>g.id!==id);
+    await dbDeleteGoal(id);renderGoals();
+    toast(currentLang==='ar'?'تم الحذف':'Deleted!','error');
+  });
+}
+
+// ════════════════════════════════════════════════════════
+//  PERSONAL
+// ════════════════════════════════════════════════════════
+const prayers=['fajr','duhr','asr','maghrib','isha'];
+function renderPersonal(){
+  setDashDate();
+  // Check reset
+  const today=new Date().toDateString();
+  if(DB.personal.lastReset!==today){
+    // Don't auto-reset, just set flag for first use
+    if(!DB.personal.lastReset){DB.personal.lastReset=today;dbSavePersonal();}
+  }
+  // Prayers
+  const pt=document.getElementById('prayerTracker');
+  if(pt){
+    pt.innerHTML=prayers.map(p=>`
+      <div class="tracker-item">
+        <div class="tracker-label">${t(p)}</div>
+        <div class="tracker-controls">
+          <button class="btn btn-sm ${DB.personal.prayers[p]?'btn-success':'btn-ghost'}" style="min-width:90px;" onclick="togglePrayer('${p}')">
+            ${DB.personal.prayers[p]?'✅ '+t('donePrayer'):'⬜ '+t('pendingPrayer')}
+          </button>
+        </div>
+      </div>
+    `).join('');
+  }
+  // Quran & Charity
+  ['quranPages','verses','charityAmt','charityActs'].forEach(k=>{
+    const el=document.getElementById(k);
+    if(el)el.textContent=DB.personal[k]||0;
+  });
+  // Weekly progress
+  const wp=document.getElementById('weeklyProgress');
+  if(wp){
+    const prayersDone=Object.values(DB.personal.prayers).filter(Boolean).length;
+    const pct=Math.round((prayersDone/5)*100);
+    wp.innerHTML=`
+      <div style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:6px;">
+          <span>${t('prayers')}</span><span>${prayersDone}/5</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${pct===100?'var(--success)':''}"></div></div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:6px;">
+          <span>${t('pagesRead')}</span><span>${DB.personal.quranPages||0}</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100,(DB.personal.quranPages||0)*5)}%"></div></div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:6px;">
+          <span>${t('charityActs')}</span><span>${DB.personal.charityActs||0}</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100,(DB.personal.charityActs||0)*10)}%"></div></div>
+      </div>
+      ${pct===100?`<div style="text-align:center;margin-top:14px;color:var(--success);font-weight:700;font-size:0.9rem;">🌟 ${currentLang==='ar'?'أتممت صلواتك اليوم!':'All prayers done today!'}</div>`:''}
+    `;
+  }
+}
+
+async function togglePrayer(p){
+  DB.personal.prayers[p]=DB.personal.prayers[p]?0:1;
+  await dbSavePersonal();
+  const allDone=Object.values(DB.personal.prayers).every(Boolean);
+  if(allDone){celebrate();toast(currentLang==='ar'?'🌟 أحسنت! أتممت جميع الصلوات!':'🌟 All 5 prayers done!');}
+  renderPersonal();
+}
+async function adjustTracker(key,delta){
+  DB.personal[key]=Math.max(0,(DB.personal[key]||0)+delta);
+  await dbSavePersonal();
+  renderPersonal();
+}
+function resetPersonal(){
+  confirm(currentLang==='ar'?'هل تريد إعادة تعيين تتبع اليوم؟':'Reset today\'s personal tracker?',()=>{
+    DB.personal={prayers:{fajr:0,duhr:0,asr:0,maghrib:0,isha:0},quranPages:0,verses:0,charityAmt:0,charityActs:0,lastReset:new Date().toDateString()};
+    await dbSavePersonal();renderPersonal();
+    toast(currentLang==='ar'?'تم إعادة التعيين':'Reset done!');
+  });
+}
+
+// ════════════════════════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════
+//  MEETINGS
+// ════════════════════════════════════════════════════════
+function renderMeetings(){
+  const cu=DB.session.currentUser;
+  const isAdmin=cu&&cu.isAdmin;
+  const adminCtrl=document.getElementById('meetingAdminControls');
+  if(adminCtrl)adminCtrl.style.display=isAdmin?'flex':'none';
+  const content=document.getElementById('meetingLinkContent');
+  if(!content)return;
+  const m=DB.meeting;
+  if(!m||!m.link){
+    content.innerHTML='<div style="color:var(--text2);">No meeting link set yet. Contact your admin.</div>';
+    return;
+  }
+  content.innerHTML=`
+    <div style="margin-bottom:16px;">
+      <div style="font-size:1.2rem;font-weight:800;color:var(--accent);margin-bottom:6px;">${esc(m.title||'Team Meeting')}</div>
+      ${m.datetime?`<div style="color:var(--text2);font-size:0.85rem;margin-bottom:12px;">🗓️ ${new Date(m.datetime).toLocaleString()}</div>`:''}
+      ${m.notes?`<div style="color:var(--text2);font-size:0.85rem;margin-bottom:16px;background:var(--bg2);padding:10px 14px;border-radius:8px;">${esc(m.notes)}</div>`:''}
+      <a href="${esc(m.link)}" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration:none;display:inline-flex;gap:8px;align-items:center;font-size:1rem;padding:14px 28px;">
+        📹 Join Meeting
+      </a>
+    </div>
+  `;
+}
+
+async function saveMeetingLink(){
+  DB.meeting={
+    title:document.getElementById('ml-title').value.trim(),
+    link:document.getElementById('ml-link').value.trim(),
+    datetime:document.getElementById('ml-datetime').value,
+    notes:document.getElementById('ml-notes').value.trim()
+  };
+  await dbSaveSettings();
+  closeModal('meetingLinkModal');
+  renderMeetings();
+  toast('Meeting link updated!');
+}
+
+// ════════════════════════════════════════════════════════
+//  CHAT
+// ════════════════════════════════════════════════════════
+// ─── WHATSAPP CHAT STATE ───
+let currentChatPartnerId = null; // null = everyone (group), or userId for private
+
+function getChatKey(uid1, uid2){
+  // create a stable key for a conversation between two users
+  return [uid1, uid2].sort().join('__');
+}
+
+function getAllContacts(){
+  const cu = DB.session.currentUser;
+  if(!cu) return [];
+  // Build list: admin + all users, excluding self
+  const everyone = [{id:'admin', name:'Admin', username:'zequoz', role:'Administrator', avatar:''}]
+    .concat(DB.users||[]);
+  return everyone.filter(u => u.id !== cu.id);
+}
+
+function renderContactList(){
+  const cu = DB.session.currentUser;
+  if(!cu) return;
+  const searchEl = document.getElementById('waSearch');
+  const q = searchEl ? searchEl.value.toLowerCase() : '';
+  const contacts = getAllContacts().filter(u =>
+    !q || u.name.toLowerCase().includes(q) || (u.role||'').toLowerCase().includes(q)
+  );
+  const box = document.getElementById('waContacts');
+  if(!box) return;
+  if(contacts.length === 0){
+    box.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text2);font-size:0.82rem;">No contacts found</div>';
+    return;
+  }
+  box.innerHTML = contacts.map(u => {
+    const key = getChatKey(cu.id, u.id);
+    const msgs = (DB.privateChat && DB.privateChat[key]) || [];
+    const last = msgs[msgs.length-1];
+    const unread = msgs.filter(m => !m.read && m.userId !== cu.id).length;
+    const initials = u.name ? u.name.charAt(0).toUpperCase() : '?';
+    const isActive = currentChatPartnerId === u.id;
+    return '<div class="wa-contact'+(isActive?' active':'')+'" onclick="openChatWith(\''+ u.id +'\')">' +
+      '<div class="wa-contact-av">' +
+        (u.avatar ? '<img src="'+u.avatar+'" style="width:100%;height:100%;object-fit:cover;">' : initials) +
+      '</div>' +
+      '<div class="wa-contact-info">' +
+        '<div class="wa-contact-name">'+esc(u.name)+'</div>' +
+        '<div class="wa-contact-last">'+esc(last ? last.text.slice(0,30) : (u.role||'User'))+'</div>' +
+      '</div>' +
+      (unread ? '<div class="wa-unread">'+unread+'</div>' : '') +
+    '</div>';
+  }).join('');
+}
+
+function openChatWith(partnerId){
+  currentChatPartnerId = partnerId;
+  const cu = DB.session.currentUser;
+  const partner = getAllContacts().find(u => u.id === partnerId);
+  if(!partner) return;
+
+  // Show window, hide empty
+  document.getElementById('waEmpty').style.display = 'none';
+  const win = document.getElementById('waWindow');
+  win.style.display = 'flex';
+
+  // Update header
+  const initials = partner.name ? partner.name.charAt(0).toUpperCase() : '?';
+  document.getElementById('waChatHeader').innerHTML =
+    '<div class="wa-chat-header-av">' +
+      (partner.avatar ? '<img src="'+partner.avatar+'" style="width:100%;height:100%;object-fit:cover;">' : initials) +
+    '</div>' +
+    '<div>' +
+      '<div style="font-weight:700;font-size:0.95rem;">'+esc(partner.name)+'</div>' +
+      '<div style="font-size:0.75rem;color:var(--text2);">'+esc(partner.role||'User')+'</div>' +
+    '</div>';
+
+  // Mark messages as read
+  const key = getChatKey(cu.id, partnerId);
+  if(DB.privateChat && DB.privateChat[key]){
+    DB.privateChat[key] = DB.privateChat[key].map(m =>
+      m.userId !== cu.id ? {...m, read:true} : m
+    );
+    dbMarkChatRead(key, cu.id);
+  }
+
+  renderContactList();
+  renderWaMessages();
+  updateChatNavBadge();
+
+  // Focus input
+  const inp = document.getElementById('chatInput');
+  if(inp) { inp.value=''; inp.style.height='44px'; inp.focus(); }
+}
+
+function renderWaMessages(){
+  const box = document.getElementById('waMessages');
+  if(!box || !currentChatPartnerId) return;
+  const cu = DB.session.currentUser;
+  const key = getChatKey(cu.id, currentChatPartnerId);
+  
+  // عرض جميع الرسائل من onesided chatDicts
+  let allMsgs = [];
+  const key1 = getChatKey(cu.id, currentChatPartnerId);
+  const key2 = getChatKey(currentChatPartnerId, cu.id);
+  
+  if(DB.privateChat && DB.privateChat[key1]) allMsgs = allMsgs.concat(DB.privateChat[key1]);
+  
+  // ترتيب الرسائل بالوقت
+  allMsgs.sort((a,b) => a.ts - b.ts);
+
+  if(allMsgs.length === 0){
+    box.innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--text2);font-size:0.85rem;">No messages yet — say hello! 👋</div>';
+    return;
+  }
+
+  let lastDate = '';
+  box.innerHTML = allMsgs.map(msg => {
+    const isMe = msg.userId === cu.id;
+    const msgDate = new Date(msg.ts).toLocaleDateString();
+    let dateSep = '';
+    if(msgDate !== lastDate){
+      lastDate = msgDate;
+      const today = new Date().toLocaleDateString();
+      const yesterday = new Date(Date.now()-86400000).toLocaleDateString();
+      const label = msgDate===today?'Today':msgDate===yesterday?'Yesterday':msgDate;
+      dateSep = '<div class="wa-date-sep">'+label+'</div>';
+    }
+    return dateSep +
+      '<div class="wa-bubble-wrap '+(isMe?'me':'them')+'">' +
+        '<div class="wa-bubble '+(isMe?'me':'them')+'">'+esc(msg.text)+'</div>' +
+        '<div class="wa-bubble-time">'+msg.time+(isMe?' ✓✓':'')+'</div>' +
+      '</div>';
+  }).join('');
+
+  box.scrollTop = box.scrollHeight;
+}
+
+function renderChat(){
+  renderContactList();
+  if(currentChatPartnerId) renderWaMessages();
+}
+
+async function sendChatMessage(){
+  const inp = document.getElementById('chatInput');
+  const text = inp ? inp.value.trim() : '';
+  if(!text || !currentChatPartnerId) return;
+  const cu = DB.session.currentUser;
+  if(!cu) return;
+
+  if(!DB.privateChat) DB.privateChat = {};
+  const key = getChatKey(cu.id, currentChatPartnerId);
+  if(!DB.privateChat[key]) DB.privateChat[key] = [];
+
+  const msg={
+    id: uid(),
+    userId: cu.id,
+    userName: cu.name,
+    avatar: cu.avatar||'',
+    text,
+    time: new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),
+    ts: Date.now(),
+    read: false
+  };
+  DB.privateChat[key].push(msg);
+  inp.value = '';
+  inp.style.height = '44px';
+  await dbSaveChatMsg(msg, key);
+  renderWaMessages();
+  renderContactList();
+  updateChatNavBadge();
+}
+
+function chatKeyDown(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChatMessage();}
+}
+
+// ════════════════════════════════════════════════════════
+//  ADMIN — USER MANAGEMENT
+// ════════════════════════════════════════════════════════
+let editingUserId=null;
+let userAvatarData='';
+
+function renderAdminUsers(){
+  const grid=document.getElementById('usersGrid');
+  if(!grid)return;
+  const savedAdmin=DB.settings&&DB.settings.adminProfile;
+  const allUsers=[
+    {id:'admin',name:(savedAdmin&&savedAdmin.name)||'Admin',username:(savedAdmin&&savedAdmin.username)||'zequoz',role:'Administrator',isAdmin:true,avatar:(savedAdmin&&savedAdmin.avatar)||'',permissions:['all']}
+  ].concat(DB.users||[]);
+  if(allUsers.length===0){grid.innerHTML='<div style="color:var(--text2);">No users yet.</div>';return;}
+  grid.innerHTML=allUsers.map(u=>{
+    const isSuperAdmin=u.id==='admin';
+    const isAdminUser=isSuperAdmin||!!u.isAdmin;
+    const pagePerms=(u.permissions||[]).filter(p=>!p.startsWith('stat_')&&p!=='admin');
+    const statPerms=(u.permissions||[]).filter(p=>p.startsWith('stat_')).map(p=>p.replace('stat_',''));
+    return `
+    <div class="card" style="position:relative;border:1px solid ${isAdminUser?'var(--accent)':'var(--border)'};transition:all 0.3s;">
+      ${isAdminUser?`<div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:var(--radius) var(--radius) 0 0;"></div>`:''}
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;margin-top:${isAdminUser?'6px':'0'};">
+        <div style="width:52px;height:52px;border-radius:50%;background:${isAdminUser?'var(--accent)':'var(--bg3)'};color:${isAdminUser?'#000':'var(--text)'};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.2rem;flex-shrink:0;overflow:hidden;border:2px solid ${isAdminUser?'var(--accent)':'var(--border)'};box-shadow:${isAdminUser?'0 0 12px rgba(255,215,0,0.3)':'none'};">
+          ${u.avatar?`<img src="${u.avatar}" style="width:100%;height:100%;object-fit:cover;">`:(u.name?u.name.charAt(0).toUpperCase():'?')}
+        </div>
+        <div style="flex:1;">
+          <div style="font-weight:700;">${esc(u.name)}</div>
+          <div style="font-size:0.78rem;color:var(--text2);">@${esc(u.username)}</div>
+          <div style="font-size:0.75rem;color:${isAdminUser?'var(--accent)':'var(--text2)'};">${esc(u.role||(isAdminUser?'Administrator':'User'))}</div>
+        </div>
+        ${isAdminUser?'<span class="badge badge-warning">⚡ Admin</span>':'<span class="badge badge-success">User</span>'}
+      </div>
+      ${isSuperAdmin
+        ?'<div style="font-size:0.78rem;color:var(--text2);">Master admin · Full access · Cannot be edited</div>'
+        :`<div style="font-size:0.78rem;color:var(--text2);margin-bottom:6px;">
+            ${isAdminUser
+              ?'<span style="color:var(--accent);font-weight:600;">⚡ Full Admin — all pages &amp; stats</span>'
+              :`Pages: <span style="color:var(--text);">${pagePerms.length?pagePerms.join(', '):'None'}</span><br>Stats: <span style="color:var(--text);">${statPerms.length?statPerms.join(', '):'None'}</span>`
+            }
+           </div>
+           <div style="display:flex;gap:6px;">
+             <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="openEditUser('${u.id}')">✏️ Edit</button>
+             <button class="btn btn-danger btn-sm" onclick="deleteUser('${u.id}')">🗑️</button>
+           </div>`
+      }
+    </div>`;
+  }).join('');
+}
+
+function openEditUser(id){
+  // ════ PROTECTION: Super Admin cannot be edited by anyone ════
+  if(id==='admin'){
+    toast('⛔ Use "My Profile" page to edit the master admin account','error');
+    return;
+  }
+  // ════ PROTECTION: Only Super Admin can edit other admins ════
+  const cu=DB.session.currentUser;
+  const targetUser=DB.users.find(x=>x.id===id);
+  if(targetUser&&targetUser.isAdmin&&cu&&cu.id!=='admin'){
+    toast('⛔ Only the master admin can edit admin accounts','error');
+    return;
+  }
+  const u=DB.users.find(x=>x.id===id);
+  if(!u)return;
+  editingUserId=id;
+  userAvatarData=u.avatar||'';
+  document.getElementById('addUserModalTitle').textContent='✏️ Edit User';
+  document.getElementById('u-name').value=u.name||'';
+  document.getElementById('u-username').value=u.username||'';
+  document.getElementById('u-password').value=u.password||'';
+  document.getElementById('u-role').value=u.role||'';
+  document.getElementById('u-email').value=u.email||'';
+  document.getElementById('u-phone').value=u.phone||'';
+  updateAvatarInitial();
+  if(u.avatar){
+    document.getElementById('userAvatarImg').src=u.avatar;
+    document.getElementById('userAvatarImg').style.display='block';
+    document.getElementById('userAvatarInitial').style.display='none';
+  }
+  // Restore admin toggle
+  const adminChk=document.getElementById('u-isAdmin');
+  adminChk.checked=!!u.isAdmin;
+  toggleAdminMode();
+  // Restore permissions
+  const perms=u.permissions||[];
+  document.querySelectorAll('#permissionsCheckboxes input[type=checkbox]').forEach(cb=>{
+    cb.checked=perms.includes(cb.value);
+  });
+  document.querySelectorAll('#statsPermCheckboxes input[type=checkbox]').forEach(cb=>{
+    cb.checked=perms.includes(cb.value);
+  });
+  openModal('addUserModal');
+}
+
+async function saveUser(){
+  // ════ PROTECTION: Cannot modify Super Admin through this form ════
+  if(editingUserId==='admin'){toast('⛔ Use "My Profile" page to edit the master admin','error');return;}
+  // ════ PROTECTION: Non-super-admins cannot edit other admins ════
+  const cu=DB.session.currentUser;
+  if(editingUserId&&cu&&cu.id!=='admin'){
+    const targetUser=DB.users.find(u=>u.id===editingUserId);
+    if(targetUser&&targetUser.isAdmin){toast('⛔ Only the master admin can edit admin accounts','error');return;}
+  }
+  const name=document.getElementById('u-name').value.trim();
+  const username=document.getElementById('u-username').value.trim();
+  const password=document.getElementById('u-password').value.trim();
+  const role=document.getElementById('u-role').value.trim();
+  const email=document.getElementById('u-email').value.trim();
+  const phone=document.getElementById('u-phone').value.trim();
+  const isAdminUser=document.getElementById('u-isAdmin').checked;
+  if(!name||!username){toast('Name and username are required','error');return;}
+  if(!editingUserId&&!password){toast('Password is required','error');return;}
+  const dup=DB.users.find(u=>u.username===username&&u.id!==editingUserId);
+  if(dup||username==='zequoz'){toast('Username already taken','error');return;}
+  let perms=[];
+  if(isAdminUser){
+    // Admin gets everything
+    perms=['dashboard','crm','ads','media','team','sales','content','goals','personal','meetings','chat','admin',
+           'stat_clients','stat_active','stat_revenue','stat_profit','stat_pending','stat_outside','stat_team','stat_leads'];
+  } else {
+    document.querySelectorAll('#permissionsCheckboxes input[type=checkbox]:checked').forEach(cb=>{perms.push(cb.value);});
+    document.querySelectorAll('#statsPermCheckboxes input[type=checkbox]:checked').forEach(cb=>{perms.push(cb.value);});
+  }
+  const obj={
+    id:editingUserId||uid(),name,username,
+    password:password||DB.users.find(u=>u.id===editingUserId)?.password||'',
+    role,email,phone,permissions:perms,avatar:userAvatarData,
+    isAdmin:isAdminUser
+  };
+  if(editingUserId){DB.users=DB.users.map(u=>u.id===editingUserId?obj:u);}
+  else{DB.users.push(obj);}
+  await dbSaveUser(obj);
+  closeModal('addUserModal');
+  resetAddUserModal();
+  renderAdminUsers();
+  toast(isAdminUser?'Admin user saved! ⚡':'User saved!');
+}
+
+function deleteUser(id){
+  // ════ PROTECTION: Super Admin cannot be deleted ════
+  if(id==='admin'){toast('⛔ The master admin account cannot be deleted','error');return;}
+  // ════ PROTECTION: Only Super Admin can delete admin accounts ════
+  const cu=DB.session.currentUser;
+  const targetUser=DB.users.find(x=>x.id===id);
+  if(targetUser&&targetUser.isAdmin&&cu&&cu.id!=='admin'){
+    toast('⛔ Only the master admin can delete admin accounts','error');return;
+  }
+  showConfirm('Delete this user?',async()=>{
+    DB.users=DB.users.filter(u=>u.id!==id);
+    await dbDeleteUser(id);
+    renderAdminUsers();
+    toast('User deleted','error');
+  });
+}
+
+function resetAddUserModal(){
+  editingUserId=null;
+  userAvatarData='';
+  document.getElementById('addUserModalTitle').textContent='➕ Add User';
+  ['u-name','u-username','u-password','u-role','u-email','u-phone'].forEach(id=>{document.getElementById(id).value='';});
+  document.getElementById('userAvatarImg').style.display='none';
+  document.getElementById('userAvatarInitial').style.display='block';
+  document.getElementById('userAvatarInitial').textContent='?';
+  // Reset admin toggle
+  const adminChk=document.getElementById('u-isAdmin');
+  if(adminChk){adminChk.checked=false;toggleAdminMode();}
+  document.querySelectorAll('#permissionsCheckboxes input[type=checkbox]').forEach(cb=>{
+    cb.checked=(['dashboard','meetings','chat'].includes(cb.value));
+  });
+  document.querySelectorAll('#statsPermCheckboxes input[type=checkbox]').forEach(cb=>{
+    cb.checked=false;
+  });
+}
+
+function handleUserPhoto(input){
+  const file=input.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    userAvatarData=e.target.result;
+    document.getElementById('userAvatarImg').src=userAvatarData;
+    document.getElementById('userAvatarImg').style.display='block';
+    document.getElementById('userAvatarInitial').style.display='none';
+  };
+  reader.readAsDataURL(file);
+}
+
+function updateAvatarInitial(){
+  const name=document.getElementById('u-name').value.trim();
+  const initial=document.getElementById('userAvatarInitial');
+  if(initial&&initial.style.display!=='none'){
+    initial.textContent=name?name.charAt(0).toUpperCase():'?';
+  }
+}
+
+// Reset addUserModal on open
+const _origOpenModal=openModal;
+// Wrap modal open to reset user modal
+document.addEventListener('click',e=>{
+  if(e.target.onclick&&String(e.target.onclick).includes("addUserModal")){
+    if(!editingUserId)resetAddUserModal();
+  }
+});
+
+// ─── ADMIN TOGGLE IN USER MODAL ───
+function toggleAdminMode(){
+  const chk=document.getElementById('u-isAdmin');
+  const section=document.getElementById('permissionsSection');
+  const badge=document.getElementById('adminBadge');
+  const track=document.getElementById('adminToggleTrack');
+  const thumb=document.getElementById('adminToggleThumb');
+  if(!chk||!section)return;
+  if(chk.checked){
+    section.style.display='none';
+    if(badge)badge.style.display='inline-flex';
+    if(track)track.style.background='var(--accent)';
+    if(thumb)thumb.style.transform='translateX(20px)';
+  } else {
+    section.style.display='block';
+    if(badge)badge.style.display='none';
+    if(track)track.style.background='var(--border)';
+    if(thumb)thumb.style.transform='translateX(0)';
+  }
+}
+function setAllPagePerms(val){
+  document.querySelectorAll('#permissionsCheckboxes input[type=checkbox]').forEach(cb=>{cb.checked=val;});
+}
+function setAllStatPerms(val){
+  document.querySelectorAll('#statsPermCheckboxes input[type=checkbox]').forEach(cb=>{cb.checked=val;});
+}
+
+function numFmt(n){
+  const num=parseFloat(n)||0;
+  if(num>=1000000)return(num/1000000).toFixed(1)+'M';
+  if(num>=1000)return(num/1000).toFixed(1)+'K';
+  return num.toLocaleString();
+}
+function esc(str){
+  if(!str)return'';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function setText(id,val){
+  const el=document.getElementById(id);
+  if(el)el.textContent=val;
+}
+function statusBadge(status){
+  const map={
+    'Active':'success','active':'success',
+    'Inactive':'danger','inactive':'danger',
+    'Lead':'info','lead':'info',
+    'Pending':'warning','pending':'warning',
+    'Running':'success','Paused':'warning',
+    'Draft':'gray','Completed':'info',
+    'To Do':'info','In Progress':'warning','Done':'success',
+    'New':'info','Contacted':'warning','Qualified':'success',
+    'Proposal':'warning','Closed Won':'success','Closed Lost':'danger',
+    'Idea':'gray','Review':'warning','Published':'success',
+    'On Leave':'warning','Busy':'warning',
+    'High':'danger','Medium':'warning','Low':'success'
+  };
+  const cls=map[status]||'gray';
+  return`<span class="badge badge-${cls}">${esc(status)}</span>`;
+}
+function priorityBadge(p){return statusBadge(p);}
+function contentTypeBadge(type){
+  const map={Video:'info',Image:'success',Story:'warning',Reel:'info',Blog:'gray',Caption:'warning'};
+  return`<span class="badge badge-${map[type]||'gray'}">${esc(type)}</span>`;
+}
+
+// ════════════════════════════════════════════════════════
+//  CHAT NOTIFICATIONS
+// ════════════════════════════════════════════════════════
+function playMessageSound(){
+  try{
+    const ctx=new(window.AudioContext||window.webkitAudioContext)();
+    const osc=ctx.createOscillator();
+    const gain=ctx.createGain();
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.type='sine';
+    osc.frequency.setValueAtTime(880,ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(660,ctx.currentTime+0.12);
+    gain.gain.setValueAtTime(0.25,ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.35);
+    osc.start(ctx.currentTime);osc.stop(ctx.currentTime+0.35);
+  }catch(e){}
+}
+
+let _prevUnreadCount=0;
+function updateChatNavBadge(){
+  const cu=DB.session.currentUser;
+  if(!cu)return;
+  let total=0;
+  if(DB.privateChat){
+    Object.keys(DB.privateChat).forEach(key=>{
+      if(key.split('__').includes(cu.id)){
+        const msgs=DB.privateChat[key]||[];
+        total+=msgs.filter(m=>!m.read&&m.userId!==cu.id).length;
+      }
+    });
+  }
+  const badge=document.getElementById('chatNavBadge');
+  const navItem=document.getElementById('nav-chat');
+  if(!badge||!navItem)return;
+  if(total>0){
+    badge.style.display='flex';
+    badge.textContent=total>99?'99+':total;
+    navItem.classList.add('has-unread');
+    // Play sound if new messages arrived and user not on chat page
+    const activePage=document.querySelector('.page.active');
+    const onChatPage=activePage&&activePage.id==='page-chat';
+    if(total>_prevUnreadCount&&!onChatPage){playMessageSound();}
+  }else{
+    badge.style.display='none';
+    navItem.classList.remove('has-unread');
+  }
+  _prevUnreadCount=total;
+}
+
+// ════════════════════════════════════════════════════════
+//  ADMIN PROFILE SYSTEM
+// ════════════════════════════════════════════════════════
+let adminProfileAvatarData='';
+
+function renderAdminProfile(){
+  const cu=DB.session.currentUser;
+  if(!cu||cu.id!=='admin')return;
+  adminProfileAvatarData=cu.avatar||'';
+  const nameEl=document.getElementById('ap-name');if(nameEl)nameEl.value=cu.name||'Admin';
+  const userEl=document.getElementById('ap-username');if(userEl)userEl.value=cu.username||'zequoz';
+  const pwEl=document.getElementById('ap-password');if(pwEl)pwEl.value='';
+  const cpwEl=document.getElementById('ap-confirmPassword');if(cpwEl)cpwEl.value='';
+  const dispName=document.getElementById('adminProfileDisplayName');if(dispName)dispName.textContent=cu.name||'Admin';
+  // Avatar
+  const initial=(cu.name||'A').charAt(0).toUpperCase();
+  const initEl=document.getElementById('adminProfileAvatarInitial');
+  const imgEl=document.getElementById('adminProfileAvatarImg');
+  if(initEl)initEl.textContent=initial;
+  if(cu.avatar&&imgEl){
+    imgEl.src=cu.avatar;imgEl.style.display='block';
+    if(initEl)initEl.style.display='none';
+  }else{
+    if(imgEl)imgEl.style.display='none';
+    if(initEl)initEl.style.display='flex';
+  }
+}
+
+function handleAdminProfilePhoto(input){
+  const file=input.files[0];
+  if(!file)return;
+  const cu=DB.session.currentUser;
+  if(!cu||cu.id!=='admin'){toast('⛔ Access Denied','error');return;}
+  const reader=new FileReader();
+  reader.onload=e=>{
+    adminProfileAvatarData=e.target.result;
+    const imgEl=document.getElementById('adminProfileAvatarImg');
+    const initEl=document.getElementById('adminProfileAvatarInitial');
+    if(imgEl){imgEl.src=adminProfileAvatarData;imgEl.style.display='block';}
+    if(initEl)initEl.style.display='none';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveAdminProfile(){
+  const cu=DB.session.currentUser;
+  if(!cu||cu.id!=='admin'){toast('⛔ Access Denied','error');return;}
+  const newName=document.getElementById('ap-name').value.trim();
+  const newUsername=document.getElementById('ap-username').value.trim();
+  const newPassword=document.getElementById('ap-password').value;
+  const confirmPw=document.getElementById('ap-confirmPassword').value;
+  if(!newName){toast('Name cannot be empty','error');return;}
+  if(!newUsername){toast('Username cannot be empty','error');return;}
+  if(newPassword&&newPassword!==confirmPw){toast('Passwords do not match','error');return;}
+  if(newPassword&&newPassword.length<4){toast('Password must be at least 4 characters','error');return;}
+  // Update session
+  cu.name=newName;
+  cu.username=newUsername;
+  cu.avatar=adminProfileAvatarData;
+  if(newPassword)cu.password=newPassword;
+  // Persist in settings
+  if(!DB.settings)DB.settings={};
+  DB.settings.adminProfile={
+    name:newName,
+    username:newUsername,
+    password:newPassword||cu.password||'Z4M10@#$',
+    avatar:adminProfileAvatarData
+  };
+  await dbSaveSettings();
+  _saveSession();
+  applyUserPermissions();
+  renderAdminProfile();
+  // Update admin display name in users grid if visible
+  const dispName=document.getElementById('adminProfileDisplayName');
+  if(dispName)dispName.textContent=newName;
+  toast('✅ Admin profile updated successfully!');
+  if(newUsername!=='zequoz'){
+    setTimeout(()=>toast('⚠️ New username saved — use it next login','warning'),1200);
+  }
+}
+</script>
+</body>
+</html>
