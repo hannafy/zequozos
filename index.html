@@ -3619,7 +3619,7 @@ async function adjustTracker(key,delta){
 function resetPersonal(){
   confirm(currentLang==='ar'?'هل تريد إعادة تعيين تتبع اليوم؟':'Reset today\'s personal tracker?',()=>{
     DB.personal={prayers:{fajr:0,duhr:0,asr:0,maghrib:0,isha:0},quranPages:0,verses:0,charityAmt:0,charityActs:0,lastReset:new Date().toDateString()};
-    await dbSavePersonal();renderPersonal();
+    dbSavePersonal();renderPersonal();
     toast(currentLang==='ar'?'تم إعادة التعيين':'Reset done!');
   });
 }
